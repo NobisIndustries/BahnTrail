@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAHN TRAIL</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+:root{--db-red:#EC0016;--bg:#0a0a14;--bg-panel:#1a1a2e;--text:#e0e0e0;--text-dim:#888;--green:#4CAF50;--yellow:#FFB300;--orange:#FF6D00;--blue:#42A5F5}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'VT323',monospace;font-size:20px;min-height:100vh;overflow-x:hidden}
+body::after{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0px,rgba(0,0,0,.1) 1px,transparent 1px,transparent 3px);pointer-events:none;z-index:9999}
+.screen{display:none;max-width:900px;margin:0 auto;padding:20px;min-height:100vh}.screen.active{display:flex;flex-direction:column}
+/* === TITLE === */
+#title-screen{justify-content:center;align-items:center;text-align:center;gap:30px}
+.title-ascii{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--db-red);white-space:pre;line-height:1.3;text-shadow:0 0 10px rgba(236,0,22,.5)}
+.title-sub{font-size:28px;color:var(--text-dim);letter-spacing:4px}
+.title-train{font-size:16px;color:var(--text-dim);white-space:pre;line-height:1.2}
+.blink{animation:blink 1.2s step-end infinite}@keyframes blink{50%{opacity:0}}
+/* === BUTTONS === */
+.btn{font-family:'VT323',monospace;font-size:22px;padding:12px 32px;border:2px solid var(--db-red);background:transparent;color:var(--text);cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:2px}
+.btn:hover{background:var(--db-red);color:#fff;box-shadow:0 0 20px rgba(236,0,22,.4)}.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.3;cursor:not-allowed}.btn:disabled:hover{background:transparent;color:var(--text);box-shadow:none}
+.btn-choice{display:block;width:100%;text-align:left;margin-bottom:10px;border-color:var(--text-dim);padding:14px 20px;font-size:20px;line-height:1.4}
+.btn-choice:hover{border-color:var(--db-red);background:rgba(236,0,22,.15);color:#fff}
+/* === CHARACTER SELECT === */
+#character-screen,#route-screen{gap:20px;padding-top:40px}
+.screen-title{font-family:'Press Start 2P',monospace;font-size:16px;color:var(--db-red);text-align:center;margin-bottom:10px}
+.character-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.char-card{border:2px solid #333;padding:20px;cursor:pointer;transition:all .2s;background:var(--bg-panel);border-radius:4px}
+.char-card:hover{border-color:var(--db-red);box-shadow:0 0 15px rgba(236,0,22,.2)}
+.char-card.selected{border-color:var(--db-red);background:rgba(236,0,22,.1)}
+.char-name{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--db-red);margin-bottom:8px}
+.char-emoji{font-size:36px;margin-bottom:8px}
+.char-desc{font-size:17px;color:var(--text-dim);margin-bottom:12px;line-height:1.3}
+.stat-bar-row{display:flex;align-items:center;margin-bottom:4px;font-size:16px}
+.stat-label{width:80px;color:var(--text-dim)}
+.stat-bar-bg{flex:1;height:10px;background:#222;border-radius:2px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:2px;transition:width .3s}
+.char-perk{margin-top:10px;padding-top:8px;border-top:1px solid #333;font-size:15px;color:var(--green)}
+.char-flaw{font-size:15px;color:var(--orange);margin-top:4px}
+/* === ROUTE SELECT === */
+.route-list{display:flex;flex-direction:column;gap:12px}
+.route-card{border:2px solid #333;padding:18px 20px;cursor:pointer;transition:all .2s;background:var(--bg-panel);border-radius:4px}
+.route-card:hover{border-color:var(--db-red);box-shadow:0 0 15px rgba(236,0,22,.2)}
+.route-card.selected{border-color:var(--db-red);background:rgba(236,0,22,.1)}
+.route-name{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--text);margin-bottom:6px}
+.route-detail{font-size:16px;color:var(--text-dim);margin-bottom:4px}
+.route-legs{font-size:14px;color:var(--text-dim)}.route-legs span{color:var(--yellow)}
+.route-difficulty{font-size:14px;padding:4px 10px;border-radius:3px;display:inline-block;margin-right:8px}
+.diff-easy{background:rgba(76,175,80,.2);color:var(--green)}.diff-normal{background:rgba(255,179,0,.2);color:var(--yellow)}.diff-hard{background:rgba(255,109,0,.2);color:var(--orange)}
+/* === GAME HUD === */
+#game-screen{gap:0;padding-top:15px}
+.hud{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.hud-item{background:var(--bg-panel);border:1px solid #333;border-radius:4px;padding:10px 16px;flex:1;min-width:140px}
+.hud-label{font-size:12px;color:var(--text-dim)}.hud-value{font-size:18px}
+.hud-delay{text-align:right}
+.delay-ok{color:var(--green)}.delay-warn{color:var(--yellow)}.delay-bad{color:var(--orange)}.delay-terrible{color:var(--db-red)}
+/* === ROUTE MAP === */
+.route-map{background:var(--bg-panel);border:1px solid #333;padding:14px 20px;border-radius:4px;margin-bottom:12px;overflow-x:auto}
+.route-map-inner{display:flex;align-items:center;gap:0}
+.map-station{display:flex;flex-direction:column;align-items:center;flex-shrink:0;z-index:2}
+.map-dot{width:14px;height:14px;border-radius:50%;background:#333;border:2px solid #555}
+.map-dot.visited{background:var(--db-red);border-color:var(--db-red)}
+.map-dot.current{background:#fff;border-color:var(--db-red);box-shadow:0 0 10px rgba(236,0,22,.6);animation:pulse 1.5s ease infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 5px rgba(236,0,22,.4)}50%{box-shadow:0 0 15px rgba(236,0,22,.8)}}
+.map-dot.transfer{width:18px;height:18px;border-radius:3px}
+.map-label{font-size:11px;color:var(--text-dim);margin-top:4px;white-space:nowrap}.map-label.current{color:#fff;font-weight:700}
+.map-leg{flex:1;height:3px;background:#333;min-width:30px}.map-leg.visited{background:var(--db-red)}.map-leg.active{background:linear-gradient(90deg,var(--db-red),#333)}
+.map-transfer-gap{width:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--yellow);font-family:'Press Start 2P',monospace;font-size:8px}
+/* === GAME MAIN PANELS === */
+.game-main{flex:1;display:flex;gap:12px;min-height:0}
+.narrative-panel{flex:1;background:var(--bg-panel);border:1px solid #333;border-radius:4px;padding:20px;display:flex;flex-direction:column;overflow:hidden}
+.event-title{font-family:'Press Start 2P',monospace;font-size:13px;color:var(--db-red);margin-bottom:12px;line-height:1.6}
+.event-text{font-size:22px;line-height:1.5;margin-bottom:16px;flex:1;overflow-y:auto;white-space:pre-wrap}
+.event-effect{font-size:16px;padding:8px 12px;border-radius:4px;margin-bottom:12px;background:rgba(0,0,0,.3)}
+.effect-negative{color:var(--db-red);border-left:3px solid var(--db-red)}
+.effect-positive{color:var(--green);border-left:3px solid var(--green)}
+.effect-neutral{color:var(--yellow);border-left:3px solid var(--yellow)}
+.choices-area{margin-top:auto}
+.side-panel{width:240px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+.resources-panel{background:var(--bg-panel);border:1px solid #333;border-radius:4px;padding:16px}
+.resources-panel h3{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--text-dim);margin-bottom:12px}
+.resource-row{margin-bottom:10px}.resource-header{display:flex;justify-content:space-between;font-size:16px;margin-bottom:3px}
+.resource-bar-bg{height:12px;background:#1a1a1a;border-radius:2px;overflow:hidden}
+.resource-bar-fill{height:100%;border-radius:2px;transition:width .5s,background-color .5s}
+.log-panel{background:var(--bg-panel);border:1px solid #333;border-radius:4px;padding:16px;flex:1;overflow-y:auto;min-height:100px}
+.log-panel h3{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--text-dim);margin-bottom:10px}
+.log-entry{font-size:14px;color:var(--text-dim);margin-bottom:4px;padding-left:10px;border-left:2px solid #333}
+.log-entry.log-bad{border-color:var(--db-red);color:#e88}.log-entry.log-good{border-color:var(--green);color:#8e8}
+.log-entry.log-warn{border-color:var(--yellow);color:#ee8}.log-entry.log-info{border-color:var(--blue);color:#8ae}
+/* === GAME OVER === */
+#gameover-screen{justify-content:center;align-items:center;text-align:center;gap:24px}
+.gameover-icon{font-size:64px}.gameover-title{font-family:'Press Start 2P',monospace;font-size:20px;line-height:1.6}
+.gameover-subtitle{font-size:26px;color:var(--text-dim);line-height:1.5;max-width:600px}
+.score-panel{background:var(--bg-panel);border:1px solid #333;border-radius:4px;padding:24px 40px;text-align:left}
+.score-row{display:flex;justify-content:space-between;font-size:22px;margin-bottom:8px;gap:40px}
+.score-label{color:var(--text-dim)}.score-value{color:var(--text)}
+.score-total{border-top:2px solid var(--db-red);padding-top:8px;margin-top:8px;font-family:'Press Start 2P',monospace;font-size:14px;color:var(--db-red)}
+.tombstone{font-size:16px;color:var(--text-dim);white-space:pre;line-height:1.2;margin:10px 0}
+/* === ANIMATIONS === */
+.fade-in{animation:fadeIn .4s ease}@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.shake{animation:shake .4s ease}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* === RESPONSIVE === */
+@media(max-width:768px){body{font-size:18px}.game-main{flex-direction:column}.side-panel{width:100%;flex-direction:row;flex-wrap:wrap}.resources-panel,.log-panel{flex:1;min-width:200px}.character-grid{grid-template-columns:1fr}.title-ascii{font-size:7px}}
+@media(max-width:480px){.title-ascii{font-size:5.5px}.screen{padding:10px}.side-panel{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<!-- ============ TITLE SCREEN ============ -->
+<div id="title-screen" class="screen active">
+<div class="title-ascii">
+ ____    _    _   _ _   _   _____ ____      _    ___ _
+| __ )  / \  | | | | \ | | |_   _|  _ \    / \  |_ _| |
+|  _ \ / _ \ | |_| |  \| |   | | | |_) |  / _ \  | || |
+| |_) / ___ \|  _  | |\  |   | | |  _ <  / ___ \ | || |___
+|____/_/   \_\_| |_|_| \_|   |_| |_| \_\/_/   \_\___|_____|</div>
+<div class="title-sub">Die Deutsche Bahn Simulation</div>
+<div class="title-train">
+      ___  _________  ___       ___  _________  ___
+  ___/  _||  ICE 799 ||_ \\_____/  _||  Bstro  ||_ \\___
+ |  _| |  |_________| | |_____|  _| |  (closed)| | |   |
+ |_|___|__|  o    o  |_|_____|_|___|_|___o____o_|_|_____|
+     o-O-o             o-O-o      o-O-o           o-O-o</div>
+<button class="btn blink" onclick="showScreen('character-screen')">Reise starten</button>
+<div style="font-size:15px;color:var(--text-dim);margin-top:10px">Du willst nur nach Berlin. Wie schwer kann das sein?</div>
+</div>
+
+<!-- ============ CHARACTER SELECT ============ -->
+<div id="character-screen" class="screen">
+<div class="screen-title">W&auml;hle deinen Reisenden</div>
+<div class="character-grid" id="char-grid"></div>
+<div style="text-align:center;margin-top:16px"><button class="btn" id="btn-char-confirm" disabled onclick="confirmChar()">Ausw&auml;hlen</button></div>
+</div>
+
+<!-- ============ ROUTE SELECT ============ -->
+<div id="route-screen" class="screen">
+<div class="screen-title">W&auml;hle deine Verbindung</div>
+<div style="text-align:center;font-size:18px;color:var(--text-dim);margin-bottom:10px">Ziel: Berlin Hauptbahnhof</div>
+<div class="route-list" id="route-list"></div>
+<div style="text-align:center;margin-top:16px"><button class="btn" id="btn-route-confirm" disabled onclick="confirmRoute()">Verbindung buchen</button></div>
+</div>
+
+<!-- ============ GAME SCREEN ============ -->
+<div id="game-screen" class="screen">
+<div class="hud" id="hud"></div>
+<div class="route-map" id="route-map"></div>
+<div class="game-main">
+<div class="narrative-panel" id="narrative-panel">
+<div class="event-title" id="ev-title"></div>
+<div class="event-text" id="ev-text"></div>
+<div id="ev-effects"></div>
+<div class="choices-area" id="ev-choices"></div>
+</div>
+<div class="side-panel">
+<div class="resources-panel" id="res-panel"></div>
+<div class="log-panel" id="log-panel"><h3>Reise-Log</h3><div id="log-entries"></div></div>
+</div>
+</div>
+</div>
+
+<!-- ============ GAME OVER ============ -->
+<div id="gameover-screen" class="screen">
+<div class="gameover-icon" id="go-icon"></div>
+<div class="gameover-title" id="go-title"></div>
+<div class="gameover-subtitle" id="go-sub"></div>
+<div id="go-tomb" class="tombstone"></div>
+<div class="score-panel" id="go-score"></div>
+<button class="btn" onclick="resetGame()">Nochmal versuchen</button>
+</div>
+
+<script>
+// ================================================================
+// V4 — BAHN TRAIL
+// ================================================================
+'use strict';
+
+// ================================================================
+// HELPERS
+// ================================================================
+const clamp = (v,lo,hi) => Math.max(lo, Math.min(hi, v));
+const rng = (lo,hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+const pick1 = arr => arr[Math.floor(Math.random() * arr.length)];
+const pct = (n, max) => clamp(Math.round(n / max * 100), 0, 100);
+
+// Format clock minutes as HH:MM (journey starts at 08:00)
+function fmt(min) {
+  const h = Math.floor((480 + min) / 60) % 24;
+  const m = (480 + min) % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+// ================================================================
+// CHARACTERS
+// ================================================================
+const CHARS = {
+  business: {
+    id:'business', name:'Business-Reisender', emoji:'\u{1F4BC}',
+    desc:'BahnCard 100, 1. Klasse, null Geduld.',
+    patience:55, battery:85, money:150, hunger:75,
+    patienceMod:1.4, moneyMod:0.6, batteryDrain:0.8, travelerChance:0.5,
+    transferBonus:0, confusionDelay:0,
+    perk:'\u2720 1. Klasse, DB Lounge, weniger P\u00F6bel',
+    flaw:'\u2718 Geduld \u00D71.4, Rage unter 30%',
+    special:'business'
+  },
+  student: {
+    id:'student', name:'Student', emoji:'\u{1F392}',
+    desc:'Deutschlandticket, resilient, kein Geld.',
+    patience:100, battery:65, money:20, hunger:55,
+    patienceMod:0.7, moneyMod:1.5, batteryDrain:1.2, travelerChance:1,
+    transferBonus:0, confusionDelay:0,
+    perk:'\u2720 Deutschlandticket \u2014 RE immer m\u00F6glich',
+    flaw:'\u2718 Kein Geld f\u00FCr Extras',
+    special:'student'
+  },
+  tourist: {
+    id:'tourist', name:'Tourist', emoji:'\u{1F4F8}',
+    desc:'Kein Deutsch. Versteht nichts.',
+    patience:80, battery:50, money:90, hunger:70,
+    patienceMod:0.9, moneyMod:1.3, batteryDrain:1.4, travelerChance:1,
+    transferBonus:0, confusionDelay:5,
+    perk:'\u2720 Ignoranz sch\u00FCtzt manchmal',
+    flaw:'\u2718 Kein Deutsch, alles dauert l\u00E4nger',
+    special:'tourist'
+  },
+  employee: {
+    id:'employee', name:'DB Mitarbeiter', emoji:'\u{1F682}',
+    desc:'Freifahrt, Insider-Wissen, verflucht.',
+    patience:70, battery:90, money:35, hunger:65,
+    patienceMod:1.0, moneyMod:0, batteryDrain:0.9, travelerChance:1,
+    transferBonus:2, confusionDelay:0,
+    perk:'\u2720 Freifahrt & Insider-Optionen',
+    flaw:'\u2718 "Sie arbeiten hier!" Drain',
+    special:'employee'
+  }
+};
+
+// ================================================================
+// ROUTES — legs with scheduled times + transfer alternatives
+// Journey clock starts at minute 0 (displayed as 08:00)
+// ================================================================
+const ROUTES = {
+  hamburg: {
+    id:'hamburg', name:'Hamburg \u2192 Berlin', difficulty:'easy', diffLabel:'Leicht',
+    legs: [
+      { from:'Hamburg Hbf', to:'Berlin Hbf', train:'ICE 903', type:'ICE',
+        schedDepart:0, schedArrive:105,
+        stops:[{name:'B\u00FCchen',at:25},{name:'Wittenberge',at:65}] }
+    ],
+    transfers: []
+  },
+  muenchen: {
+    id:'muenchen', name:'M\u00FCnchen \u2192 Berlin', difficulty:'normal', diffLabel:'Normal',
+    legs: [
+      { from:'M\u00FCnchen Hbf', to:'Berlin Hbf', train:'ICE 1005', type:'ICE',
+        schedDepart:0, schedArrive:240,
+        stops:[{name:'N\u00FCrnberg',at:60},{name:'Erfurt',at:130},{name:'Halle (S)',at:190}] }
+    ],
+    transfers: []
+  },
+  frankfurt: {
+    id:'frankfurt', name:'Frankfurt \u2192 Berlin', difficulty:'normal', diffLabel:'Normal',
+    legs: [
+      { from:'Frankfurt Hbf', to:'Kassel-Wh.', train:'ICE 577', type:'ICE',
+        schedDepart:0, schedArrive:80,
+        stops:[{name:'Fulda',at:40}] },
+      { from:'Kassel-Wh.', to:'Berlin Hbf', train:'ICE 693', type:'ICE',
+        schedDepart:92, schedArrive:232,
+        stops:[{name:'G\u00F6ttingen',at:115},{name:'Hannover',at:165},{name:'Wolfsburg',at:200}] }
+    ],
+    transfers: [
+      { station:'Kassel-Wh.', buffer:12, // 92 - 80 = 12 planned
+        alternatives:[
+          {train:'RE 3847', type:'RE', depart:108, arrive:282, stops:[]},
+          {train:'ICE 697', type:'ICE', depart:152, arrive:292, stops:[]}
+        ]}
+    ]
+  },
+  koeln: {
+    id:'koeln', name:'K\u00F6ln \u2192 Berlin', difficulty:'normal', diffLabel:'Normal',
+    legs: [
+      { from:'K\u00F6ln Hbf', to:'Hannover Hbf', train:'ICE 555', type:'ICE',
+        schedDepart:0, schedArrive:160,
+        stops:[{name:'D\u00FCsseldorf',at:25},{name:'Dortmund',at:70},{name:'Bielefeld',at:115}] },
+      { from:'Hannover Hbf', to:'Berlin Hbf', train:'ICE 793', type:'ICE',
+        schedDepart:168, schedArrive:263,
+        stops:[{name:'Wolfsburg',at:210}] }
+    ],
+    transfers: [
+      { station:'Hannover Hbf', buffer:8,
+        alternatives:[
+          {train:'RE 4912', type:'RE', depart:185, arrive:330, stops:[]},
+          {train:'ICE 797', type:'ICE', depart:228, arrive:323, stops:[]}
+        ]}
+    ]
+  },
+  bamberg: {
+    id:'bamberg', name:'Bamberg \u2192 Berlin', difficulty:'normal', diffLabel:'Normal',
+    legs: [
+      { from:'Bamberg', to:'N\u00FCrnberg Hbf', train:'RE 4821', type:'RE',
+        schedDepart:0, schedArrive:45,
+        stops:[{name:'Erlangen',at:25}] },
+      { from:'N\u00FCrnberg Hbf', to:'Berlin Hbf', train:'ICE 1005', type:'ICE',
+        schedDepart:60, schedArrive:240,
+        stops:[{name:'Erfurt',at:130},{name:'Halle (S)',at:195}] }
+    ],
+    transfers: [
+      { station:'N\u00FCrnberg Hbf', buffer:15,
+        alternatives:[
+          {train:'ICE 1007', type:'ICE', depart:120, arrive:300, stops:[]},
+          {train:'RE 4988', type:'RE', depart:75, arrive:340, stops:[]}
+        ]}
+    ]
+  },
+  freiburg: {
+    id:'freiburg', name:'Freiburg \u2192 Berlin', difficulty:'hard', diffLabel:'Schwer',
+    legs: [
+      { from:'Freiburg Hbf', to:'Mannheim Hbf', train:'ICE 201', type:'ICE',
+        schedDepart:0, schedArrive:90,
+        stops:[{name:'Karlsruhe',at:55}] },
+      { from:'Mannheim Hbf', to:'Frankfurt Hbf', train:'ICE 373', type:'ICE',
+        schedDepart:96, schedArrive:126,
+        stops:[] },
+      { from:'Frankfurt Hbf', to:'Berlin Hbf', train:'ICE 577', type:'ICE',
+        schedDepart:141, schedArrive:361,
+        stops:[{name:'Fulda',at:181},{name:'Kassel-Wh.',at:221},{name:'G\u00F6ttingen',at:255},{name:'Hannover',at:305}] }
+    ],
+    transfers: [
+      { station:'Mannheim Hbf', buffer:6,
+        alternatives:[
+          {train:'RE 1028', type:'RE', depart:110, arrive:160, stops:[]},
+          {train:'ICE 377', type:'ICE', depart:156, arrive:186, stops:[]}
+        ]},
+      { station:'Frankfurt Hbf', buffer:15,
+        alternatives:[
+          {train:'ICE 579', type:'ICE', depart:201, arrive:421, stops:[]},
+          {train:'RE 5590', type:'RE', depart:165, arrive:460, stops:[]}
+        ]}
+    ]
+  }
+};
+
+// ================================================================
+// GAME STATE FACTORY
+// ================================================================
+function freshState() {
+  return {
+    character: null,   // key into CHARS
+    route: null,       // key into ROUTES
+
+    // Timing
+    clock: 0,          // actual elapsed minutes
+    legIdx: 0,         // current leg index in route
+    currentTrain: null, // { id, type, delay, schedDepart, schedArrive, stops[], cancelled }
+
+    // Plan tracking — to calculate "your delay" vs original plan
+    originalPlan: [],  // [{schedDepart, schedArrive}] per leg as originally planned
+    activePlan: [],    // [{schedDepart, schedArrive, train, type}] current plan (may differ after rebooking)
+
+    // Round tracking within a leg
+    round: 0,          // current round within the leg
+    maxRounds: 0,      // total rounds for this leg
+    stopIdx: 0,        // which intermediate stop we just passed
+
+    // Phase / situation
+    phase: 'title',    // title|character|route|platform|boarding|on_train|transfer|stranded|gameover
+    situation: null,    // specific sub-situation for events
+
+    // Resources
+    resources: { patience:0, battery:0, money:0, hunger:0 },
+
+    // Flags
+    flags: new Set(),
+
+    // Event system
+    usedEvents: new Set(),
+    lastCats: [],       // last 2 event categories
+    pending: [],        // [{roundsUntil, eventId, chance}]
+
+    // Log
+    log: [],
+
+    // For stranded
+    strandedStation: '',
+  };
+}
+
+let G = freshState();
+
+// Shorthand accessors
+function ch() { return CHARS[G.character]; }
+function rt() { return ROUTES[G.route]; }
+function lg() { return rt().legs[G.legIdx]; }
+function diffMul() { const d = rt().difficulty; return d === 'easy' ? 0.6 : d === 'hard' ? 0.9 : 0.75; }
+
+// Your personal delay vs original plan
+function personalDelay() {
+  if (!G.originalPlan.length) return 0;
+  const lastOriginal = G.originalPlan[G.originalPlan.length - 1].schedArrive;
+  const lastActive = G.activePlan[G.activePlan.length - 1].schedArrive;
+  // planned delay from rebooking + current train's delay if still on train
+  let d = lastActive - lastOriginal;
+  if (G.currentTrain) d += G.currentTrain.delay;
+  return Math.max(0, d);
+}
+
+// When the current train will actually arrive at its destination
+function actualArrival() {
+  if (!G.currentTrain) return G.clock;
+  return G.currentTrain.schedArrive + G.currentTrain.delay;
+}
+
+// Rounds for a leg based on duration
+function roundsForLeg(leg) {
+  const dur = leg.schedArrive - leg.schedDepart;
+  return Math.max(3, Math.floor(dur / 30));
+}
+
+// Generate initial delay for a train (0 most likely, sometimes delayed, rarely cancelled)
+function genTrainDelay() {
+  const r = Math.random();
+  if (r < 0.40) return 0;                // 40% on time
+  if (r < 0.65) return rng(3, 8);        // 25% slight delay
+  if (r < 0.82) return rng(10, 20);      // 17% moderate
+  if (r < 0.92) return rng(20, 35);      // 10% bad
+  return rng(35, 60);                     // 8% terrible
+}
+
+// Check if a train gets cancelled (~10%)
+function isTrainCancelled() {
+  return Math.random() < 0.10;
+}
+
+// ================================================================
+// UI HELPERS
+// ================================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const s = document.getElementById(id);
+  s.classList.add('active', 'fade-in');
+  if (id === 'character-screen') renderCharSelect();
+  if (id === 'route-screen') renderRouteSelect();
+}
+
+function resetGame() {
+  G = freshState();
+  showScreen('title-screen');
+}
+
+function setNarrative(title, text, choices) {
+  document.getElementById('ev-title').textContent = title;
+  document.getElementById('ev-text').textContent = text;
+  document.getElementById('ev-effects').innerHTML = '';
+  renderChoices(choices);
+  document.getElementById('narrative-panel').classList.add('fade-in');
+}
+
+function setNarrativeHTML(title, html, choices) {
+  document.getElementById('ev-title').textContent = title;
+  document.getElementById('ev-text').innerHTML = html;
+  document.getElementById('ev-effects').innerHTML = '';
+  renderChoices(choices);
+  document.getElementById('narrative-panel').classList.add('fade-in');
+}
+
+function renderChoices(choices) {
+  const area = document.getElementById('ev-choices');
+  area.innerHTML = '';
+  if (!choices) return;
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-choice';
+    btn.textContent = c.text;
+    btn.onclick = () => { btn.disabled = true; c.action(); };
+    area.appendChild(btn);
+  });
+}
+
+function addLog(msg, type) {
+  G.log.push({msg, type});
+  const el = document.getElementById('log-entries');
+  if (!el) return;
+  const d = document.createElement('div');
+  d.className = `log-entry log-${type || 'info'}`;
+  d.textContent = `> ${msg}`;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+  while (el.children.length > 50) el.removeChild(el.firstChild);
+}
+
+// ================================================================
+// CHARACTER & ROUTE SELECT RENDERING
+// ================================================================
+function renderCharSelect() {
+  const grid = document.getElementById('char-grid');
+  grid.innerHTML = '';
+  for (const [k, c] of Object.entries(CHARS)) {
+    const d = document.createElement('div');
+    d.className = 'char-card' + (G.character === k ? ' selected' : '');
+    d.onclick = () => { G.character = k; document.getElementById('btn-char-confirm').disabled = false; renderCharSelect(); };
+    d.innerHTML = `<div class="char-emoji">${c.emoji}</div><div class="char-name">${c.name}</div>
+      <div class="char-desc">${c.desc}</div>
+      <div class="stat-bar-row"><span class="stat-label">Geduld</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${c.patience}%;background:#e53935"></div></div></div>
+      <div class="stat-bar-row"><span class="stat-label">Akku</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${c.battery}%;background:#43A047"></div></div></div>
+      <div class="stat-bar-row"><span class="stat-label">Geld</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${pct(c.money,150)}%;background:#FFB300"></div></div></div>
+      <div class="stat-bar-row"><span class="stat-label">Hunger</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${c.hunger}%;background:#FF7043"></div></div></div>
+      <div class="char-perk">${c.perk}</div><div class="char-flaw">${c.flaw}</div>`;
+    grid.appendChild(d);
+  }
+}
+
+function renderRouteSelect() {
+  const list = document.getElementById('route-list');
+  list.innerHTML = '';
+  for (const [k, r] of Object.entries(ROUTES)) {
+    const d = document.createElement('div');
+    d.className = 'route-card' + (G.route === k ? ' selected' : '');
+    d.onclick = () => { G.route = k; document.getElementById('btn-route-confirm').disabled = false; renderRouteSelect(); };
+    const dc = {easy:'diff-easy',normal:'diff-normal',hard:'diff-hard'}[r.difficulty];
+    const totalMin = r.legs[r.legs.length-1].schedArrive;
+    const hours = Math.floor(totalMin / 60);
+    const mins = totalMin % 60;
+    const td = r.transfers.length
+      ? `${r.transfers.length} Umstieg${r.transfers.length>1?'e':''} (${r.transfers.map(t=>t.station+' '+t.buffer+'\u2032').join(', ')})`
+      : 'Direktverbindung';
+    d.innerHTML = `<div class="route-name">${r.name}</div>
+      <div class="route-detail">\u{1F550} ${hours}h ${String(mins).padStart(2,'0')}min \u00A0<span class="route-difficulty ${dc}">${r.diffLabel}</span></div>
+      <div class="route-legs">${td}</div>
+      <div class="route-legs" style="margin-top:4px">${r.legs.map(x=>`<span>${x.train}: ${x.from}\u2192${x.to}</span>`).join(' \u21C4 ')}</div>`;
+    list.appendChild(d);
+  }
+}
+
+function confirmChar() {
+  if (G.character) showScreen('route-screen');
+}
+
+function confirmRoute() {
+  if (G.route) startJourney();
+}
+
+// ================================================================
+// RESOURCE MANAGEMENT
+// ================================================================
+function applyEffects(ef) {
+  const c = ch();
+  if (ef.patience) {
+    const v = ef.patience < 0 ? Math.round(ef.patience * c.patienceMod) : ef.patience;
+    G.resources.patience = clamp(G.resources.patience + v, 0, 100);
+  }
+  if (ef.battery) {
+    const v = ef.battery < 0 ? Math.round(ef.battery * c.batteryDrain) : ef.battery;
+    G.resources.battery = clamp(G.resources.battery + v, 0, 100);
+  }
+  if (ef.money) {
+    const v = ef.money < 0 ? Math.round(ef.money * c.moneyMod) : ef.money;
+    G.resources.money = Math.max(0, G.resources.money + v);
+  }
+  if (ef.hunger) {
+    G.resources.hunger = clamp(G.resources.hunger + ef.hunger, 0, 100);
+  }
+  if (ef.trainDelay && G.currentTrain) {
+    G.currentTrain.delay = Math.max(0, G.currentTrain.delay + ef.trainDelay);
+  }
+  updateUI();
+}
+
+function passiveDrain() {
+  const c = ch();
+  G.resources.battery = Math.max(0, G.resources.battery - Math.round(3 * c.batteryDrain));
+  G.resources.hunger = Math.max(0, G.resources.hunger - 2);
+}
+
+function isDead() {
+  if (G.resources.patience <= 0) { endGame(false, 'patience'); return true; }
+  if (G.resources.battery <= 0) { endGame(false, 'battery'); return true; }
+  if (G.resources.hunger <= 0) { endGame(false, 'hunger'); return true; }
+  return false;
+}
+
+// ================================================================
+// HUD + MAP + RESOURCES RENDERING
+// ================================================================
+function updateUI() {
+  renderHUD();
+  renderMap();
+  renderResources();
+}
+
+function renderHUD() {
+  const h = document.getElementById('hud');
+  if (!G.route) { h.innerHTML = ''; return; }
+  const train = G.currentTrain;
+  const pd = personalDelay();
+  let dc = 'delay-ok', dt = 'P\u00FCnktlich';
+  if (pd > 0) {
+    dt = `+${pd} Min`;
+    dc = pd >= 60 ? 'delay-terrible' : pd >= 30 ? 'delay-bad' : pd >= 10 ? 'delay-warn' : 'delay-ok';
+  }
+  const trainInfo = train
+    ? `${train.id}${train.delay > 0 ? ' (+' + train.delay + ')' : ''}`
+    : '\u2014';
+  const phaseLabel = {platform:'Bahnsteig',boarding:'Boarding',on_train:'Unterwegs',
+    transfer:'Umstieg',stranded:'Gestrandet'}[G.phase] || G.phase;
+  const legInfo = G.route ? `${lg().from} \u2192 ${lg().to}` : '';
+  h.innerHTML =
+    `<div class="hud-item"><div class="hud-label">Zug</div><div class="hud-value">${trainInfo}</div></div>` +
+    `<div class="hud-item"><div class="hud-label">Phase</div><div class="hud-value">${phaseLabel}</div></div>` +
+    `<div class="hud-item"><div class="hud-label">Strecke</div><div class="hud-value">${legInfo}</div></div>` +
+    `<div class="hud-item"><div class="hud-label">Uhr</div><div class="hud-value">${fmt(G.clock)}</div></div>` +
+    `<div class="hud-item hud-delay"><div class="hud-label">Versp\u00E4tung</div><div class="hud-value ${dc}">${dt}</div></div>`;
+}
+
+function renderResources() {
+  const p = document.getElementById('res-panel');
+  if (!G.character) return;
+  const r = G.resources;
+  const bar = (label, emoji, val, max, col) => {
+    const w = clamp(val / max * 100, 0, 100);
+    const low = w < 25;
+    return `<div class="resource-row"><div class="resource-header"><span>${emoji} ${label}</span><span style="color:${low?'var(--db-red)':'var(--text-dim)'}">${label==='Geld'?val+'\u20AC':Math.round(val)+'%'}</span></div><div class="resource-bar-bg"><div class="resource-bar-fill" style="width:${w}%;background:${low?'var(--db-red)':col}"></div></div></div>`;
+  };
+  p.innerHTML = `<h3>Ressourcen</h3>${bar('Geduld','\u{1F624}',r.patience,100,'#e53935')}${bar('Akku','\u{1F50B}',r.battery,100,'#43A047')}${bar('Geld','\u{1F4B0}',r.money,150,'#FFB300')}${bar('Hunger','\u{1F354}',r.hunger,100,'#FF7043')}`;
+  if (r.patience <= 15 || r.battery <= 10 || r.hunger <= 10) {
+    p.classList.add('shake');
+    setTimeout(() => p.classList.remove('shake'), 400);
+  }
+}
+
+function renderMap() {
+  const c = document.getElementById('route-map');
+  if (!G.route) { c.innerHTML = ''; return; }
+  const r = rt();
+  // Build station list
+  const stations = [];
+  r.legs.forEach((leg, li) => {
+    if (li === 0) stations.push({ name: leg.from, type: 'start' });
+    leg.stops.forEach(s => stations.push({ name: s.name, type: 'stop' }));
+    const isTr = r.transfers.find(t => t.station === leg.to);
+    stations.push({ name: leg.to, type: isTr ? 'transfer' : (li === r.legs.length - 1 ? 'end' : 'stop') });
+  });
+
+  // Current position index
+  let curIdx = 0;
+  for (let i = 0; i < G.legIdx; i++) curIdx += 1 + r.legs[i].stops.length;
+  if (G.phase === 'on_train' && G.stopIdx > 0) curIdx += G.stopIdx;
+  else if (['transfer','platform','boarding'].includes(G.phase) && G.legIdx > 0) {
+    curIdx += 0; // at transfer station already counted
+  }
+  if (G.phase === 'on_train') curIdx += 0; // at least at departure station of leg
+
+  // Actually compute what stop we're at/past
+  let mapPos = 0;
+  for (let i = 0; i < G.legIdx; i++) mapPos += 1 + r.legs[i].stops.length;
+  if (G.phase !== 'platform' && G.phase !== 'boarding') {
+    mapPos += Math.min(G.stopIdx + 1, lg().stops.length + 1);
+  }
+
+  let html = '<div class="route-map-inner">';
+  let si = 0;
+  r.legs.forEach((leg, li) => {
+    // Origin of first leg
+    if (li === 0) {
+      const cls = si < mapPos ? 'visited' : si === mapPos ? 'current' : '';
+      html += `<div class="map-station"><div class="map-dot ${cls}"></div><div class="map-label ${si===mapPos?'current':''}">${stations[si].name.split(' ')[0]}</div></div>`;
+      si++;
+    }
+    // Intermediate stops
+    leg.stops.forEach(s => {
+      html += `<div class="map-leg ${si <= mapPos ? 'visited' : si === mapPos + 1 ? 'active' : ''}"></div>`;
+      const cls = si < mapPos ? 'visited' : si === mapPos ? 'current' : '';
+      html += `<div class="map-station"><div class="map-dot ${cls}"></div><div class="map-label ${si===mapPos?'current':''}" style="font-size:9px">${s.name.split(' ')[0].substring(0,8)}</div></div>`;
+      si++;
+    });
+    // Destination of this leg
+    const ds = stations[si];
+    const isTr = ds && ds.type === 'transfer';
+    html += `<div class="map-leg ${si <= mapPos ? 'visited' : si === mapPos + 1 ? 'active' : ''}"></div>`;
+    const cls = si < mapPos ? 'visited' : si === mapPos ? 'current' : '';
+    html += `<div class="map-station"><div class="map-dot ${isTr?'transfer':''} ${cls}"></div><div class="map-label ${si===mapPos?'current':''}">${ds ? ds.name.split(' ')[0] : ''}</div></div>`;
+    si++;
+    if (isTr && li < r.legs.length - 1) {
+      const t = r.transfers.find(x => x.station === ds.name);
+      html += `<div class="map-transfer-gap">\u21C4<br>${t ? t.buffer + '\u2032' : ''}</div>`;
+    }
+  });
+  html += '</div>';
+  c.innerHTML = html;
+}
+
+// ================================================================
+// JOURNEY START
+// ================================================================
+function startJourney() {
+  const c = ch(), r = rt();
+  G.resources = { patience: c.patience, battery: c.battery, money: c.money, hunger: c.hunger };
+  G.clock = 0;
+  G.legIdx = 0;
+  G.round = 0;
+  G.log = [];
+  G.usedEvents = new Set();
+  G.flags = new Set();
+  G.lastCats = [];
+  G.pending = [];
+
+  // Build original plan
+  G.originalPlan = r.legs.map(l => ({ schedDepart: l.schedDepart, schedArrive: l.schedArrive }));
+  G.activePlan = r.legs.map(l => ({ schedDepart: l.schedDepart, schedArrive: l.schedArrive, train: l.train, type: l.type }));
+
+  showScreen('game-screen');
+  addLog(`Reise: ${r.name}`, 'info');
+  addLog(`Abfahrt: ${fmt(0)} | Ankunft geplant: ${fmt(r.legs[r.legs.length-1].schedArrive)}`, 'info');
+  updateUI();
+
+  beginPlatform();
+}
+
+// ================================================================
+// PHASE: PLATFORM (waiting for train)
+// ================================================================
+function beginPlatform() {
+  G.phase = 'platform';
+  G.situation = 'waiting_for_train';
+  const leg = lg();
+
+  // Generate this train's delay
+  const delay = genTrainDelay();
+  const cancelled = isTrainCancelled();
+
+  G.currentTrain = {
+    id: leg.train,
+    type: leg.type,
+    delay: delay,
+    schedDepart: leg.schedDepart,
+    schedArrive: leg.schedArrive,
+    stops: leg.stops,
+    cancelled: cancelled
+  };
+
+  updateUI();
+  addLog(`${leg.from} \u2014 Bahnsteig`, 'info');
+
+  if (cancelled) {
+    trainCancelled();
+  } else if (delay >= 15) {
+    salamitaktik(delay);
+  } else if (delay > 0) {
+    // Small delay, just announce it
+    setNarrative(
+      `\u{1F689} ${leg.from}`,
+      `${leg.train} nach ${leg.to}.\nAnzeige: +${delay} Min. Abfahrt ${fmt(leg.schedDepart + delay)} statt ${fmt(leg.schedDepart)}.\n\nKlein genug. Du wartest.`,
+      [{ text: `${leg.train} besteigen`, action: () => boardTrain() }]
+    );
+  } else {
+    setNarrative(
+      `\u{1F689} ${leg.from}`,
+      `${leg.train} nach ${leg.to}.\nP\u00FCnktlich. Gleis stimmt. Wagenreihung stimmt.\n...Verdächtig.`,
+      [{ text: `${leg.train} besteigen`, action: () => boardTrain() }]
+    );
+  }
+}
+
+// ================================================================
+// SALAMITAKTIK — multi-stage delay announcement
+// ================================================================
+function salamitaktik(finalDelay) {
+  const leg = lg();
+  const beats = [];
+  // Build escalating beats: +5 → +15 → +finalDelay
+  if (finalDelay >= 25) {
+    beats.push(5, 15, finalDelay);
+  } else if (finalDelay >= 20) {
+    beats.push(5, finalDelay);
+  } else {
+    beats.push(Math.floor(finalDelay / 2), finalDelay);
+  }
+
+  let beatIdx = 0;
+
+  function showBeat() {
+    const announced = beats[beatIdx];
+    G.currentTrain.delay = announced; // update display
+    updateUI();
+
+    const isLast = beatIdx === beats.length - 1;
+    const grund = isLast
+      ? pick1(['Verz\u00F6gerung im Betriebsablauf', 'Versp\u00E4tung aus vorheriger Fahrt',
+               'Warten auf Anschlusszug', 'Technische St\u00F6rung am Zug',
+               'Versp\u00E4teter Bereitstellung', 'Bauarbeiten im Streckenabschnitt'])
+      : '';
+    const grundText = isLast ? `\nGrund: "${grund}"` : '';
+
+    const title = beatIdx === 0
+      ? `\u{1F689} ${leg.from} \u2014 VERSP\u00C4TUNG`
+      : `\u{1F7E0} +${announced} MIN`;
+
+    const text = beatIdx === 0
+      ? `${leg.train} nach ${leg.to}.\nAnzeige: "ca. +${announced} Min."${grundText}\n\nAbfahrt jetzt ${fmt(leg.schedDepart + announced)} statt ${fmt(leg.schedDepart)}.`
+      : `Die Anzeige springt: +${announced} Min.\nAbfahrt jetzt ${fmt(leg.schedDepart + announced)}.${grundText}`;
+
+    applyEffects({ patience: beatIdx === 0 ? -3 : -5 });
+    if (isDead()) return;
+
+    const choices = [];
+    if (!isLast) {
+      choices.push({ text: 'Weiter warten...', action: () => { beatIdx++; showBeat(); } });
+    } else {
+      // Final beat — train arrives (or might get cancelled at high delay)
+      const cancelChance = announced >= 40 ? 0.25 : announced >= 30 ? 0.15 : 0.05;
+      if (Math.random() < cancelChance) {
+        choices.push({ text: 'Weiter warten...', action: () => {
+          G.currentTrain.cancelled = true;
+          trainCancelled();
+        }});
+      } else {
+        choices.push({ text: `${leg.train} endlich einsteigen`, action: () => boardTrain() });
+      }
+    }
+
+    // Alternative option at later beats
+    if (beatIdx >= 1) {
+      const altChoices = buildPlatformAlternatives();
+      choices.push(...altChoices);
+    }
+
+    setNarrative(title, text, choices);
+  }
+
+  showBeat();
+}
+
+// ================================================================
+// TRAIN CANCELLED
+// ================================================================
+function trainCancelled() {
+  const leg = lg();
+  G.currentTrain.cancelled = true;
+  updateUI();
+
+  const title = `\u{1F534} ${leg.train} F\u00C4LLT AUS`;
+  let text = `Auf der Anzeigetafel das Grauen in Rot: "${leg.train} nach ${leg.to} f\u00E4llt heute leider aus."\n\nKeine Begr\u00FCndung. Ge\u00E4chze am Bahnsteig.`;
+
+  if (ch().special === 'tourist') {
+    text = `The departure board turns red. "${leg.train}" shows "f\u00E4llt aus." People groan loudly. You don't know what that means yet, but it's clearly bad.`;
+  }
+
+  addLog(`${leg.train}: F\u00C4LLT AUS!`, 'bad');
+  applyEffects({ patience: -10 });
+  if (isDead()) return;
+
+  const choices = buildPlatformAlternatives();
+  if (choices.length === 0) {
+    // Fallback: generic wait
+    choices.push({ text: 'N\u00E4chsten Zug nehmen', action: () => {
+      G.clock += 45;
+      G.currentTrain.delay = 45;
+      G.currentTrain.cancelled = false;
+      G.currentTrain.id = leg.type + ' ' + rng(100,999);
+      addLog(`Ersatz: ${G.currentTrain.id}`, 'warn');
+      applyEffects({ patience: -8 });
+      if (!isDead()) boardTrain();
+    }});
+  }
+
+  setNarrative(title, text, choices);
+}
+
+// Build rebooking alternatives when on a platform (cancelled/very late)
+function buildPlatformAlternatives() {
+  const leg = lg();
+  const r = rt();
+  const choices = [];
+
+  // Find the transfer that leads TO this leg's destination or use generic alternatives
+  const transferIdx = G.legIdx > 0 ? G.legIdx - 1 : -1;
+  const transfer = r.transfers[transferIdx]; // may be undefined
+
+  // Generate 1-2 alternatives
+  const alts = [];
+  // Next same-type train
+  const nextDepart = G.clock + rng(20, 50);
+  const dur = leg.schedArrive - leg.schedDepart;
+  alts.push({
+    train: leg.type + ' ' + rng(100, 999),
+    type: leg.type,
+    depart: nextDepart,
+    arrive: nextDepart + dur + rng(-5, 10),
+    delay: genTrainDelay()
+  });
+
+  // RE alternative if different
+  if (leg.type === 'ICE') {
+    const reDepart = G.clock + rng(10, 30);
+    alts.push({
+      train: 'RE ' + rng(4000, 9999),
+      type: 'RE',
+      depart: reDepart,
+      arrive: reDepart + Math.round(dur * 1.6) + rng(0, 15),
+      delay: rng(0, 8)
+    });
+  }
+
+  for (const alt of alts) {
+    const cancelled = Math.random() < 0.08;
+    if (cancelled) continue; // skip cancelled alternatives
+
+    const actualDepart = alt.depart + alt.delay;
+    const waitMin = Math.max(0, actualDepart - G.clock);
+    const arriveMin = alt.arrive + alt.delay;
+    const isRE = alt.type === 'RE';
+
+    let label = `${alt.train} (${fmt(actualDepart)}, +${waitMin} Min warten)`;
+    if (alt.delay > 0) label += ` [+${alt.delay} versp.]`;
+    if (isRE) label += ' \u{1F422}';
+
+    // Student bonus for RE
+    if (isRE && ch().special === 'student') {
+      label += ' [DT]';
+    }
+
+    choices.push({
+      text: label,
+      action: () => {
+        G.clock = actualDepart;
+        G.currentTrain = {
+          id: alt.train, type: alt.type, delay: alt.delay,
+          schedDepart: alt.depart, schedArrive: alt.arrive,
+          stops: leg.stops, cancelled: false
+        };
+        // Update active plan for remaining legs
+        const shift = alt.arrive - leg.schedArrive;
+        for (let i = G.legIdx; i < G.activePlan.length; i++) {
+          G.activePlan[i].schedDepart += (i === G.legIdx ? alt.depart - leg.schedDepart : shift);
+          G.activePlan[i].schedArrive += (i === G.legIdx ? alt.arrive - leg.schedArrive : shift);
+        }
+        G.activePlan[G.legIdx].train = alt.train;
+        G.activePlan[G.legIdx].type = alt.type;
+        if (isRE) G.flags.add('on_replacement');
+        addLog(`Umgebucht: ${alt.train} (${fmt(actualDepart)})`, 'warn');
+        applyEffects({ patience: isRE ? -3 : -5 });
+        if (!isDead()) boardTrain();
+      }
+    });
+  }
+
+  // Employee insider option
+  if (ch().special === 'employee' && choices.length > 0) {
+    choices.push({
+      text: 'Insider: Tf anrufen',
+      action: () => {
+        const fastDepart = G.clock + rng(8, 18);
+        const fastArrive = fastDepart + dur + rng(-8, 0);
+        G.clock = fastDepart;
+        G.currentTrain = {
+          id: leg.type + ' ' + rng(100, 999), type: leg.type, delay: 0,
+          schedDepart: fastDepart, schedArrive: fastArrive,
+          stops: leg.stops, cancelled: false
+        };
+        addLog('Insider-Verbindung!', 'good');
+        applyEffects({ patience: -2 });
+        if (!isDead()) boardTrain();
+      }
+    });
+  }
+
+  return choices;
+}
+
+// ================================================================
+// PHASE: BOARD TRAIN
+// ================================================================
+function boardTrain() {
+  G.phase = 'boarding';
+  G.situation = 'train_at_platform';
+  G.round = 0;
+  G.stopIdx = 0;
+  G.maxRounds = roundsForLeg(lg());
+
+  // Reset per-leg flags
+  G.flags.delete('toilet_done');
+  G.flags.delete('bistro_done');
+  G.flags.delete('toilets_broken');
+  G.flags.delete('no_food');
+
+  updateUI();
+  addLog(`Eingestiegen: ${G.currentTrain.id}`, 'info');
+
+  // Boarding event? (wagenreihung etc)
+  if (Math.random() < diffMul() * 0.3) {
+    const ev = pickEvent('train_at_platform');
+    if (ev) { showEvent(ev, () => goOnTrain()); return; }
+  }
+
+  goOnTrain();
+}
+
+function goOnTrain() {
+  G.phase = 'on_train';
+  G.situation = 'moving';
+  G.round = 0;
+  updateUI();
+  nextRound();
+}
+
+// ================================================================
+// PHASE: ON TRAIN — Round Loop
+// ================================================================
+function nextRound() {
+  G.round++;
+
+  // Advance clock
+  const leg = lg();
+  const dur = leg.schedArrive - leg.schedDepart;
+  const timePerRound = Math.round(dur / G.maxRounds);
+  G.clock = Math.min(leg.schedDepart + G.currentTrain.delay + G.round * timePerRound,
+                     leg.schedArrive + G.currentTrain.delay);
+
+  // Check intermediate stops
+  const newStopIdx = leg.stops.findIndex(s => {
+    const stopTime = s.at + G.currentTrain.delay;
+    return stopTime > G.clock - timePerRound && stopTime <= G.clock;
+  });
+  if (newStopIdx >= 0 && newStopIdx >= G.stopIdx) {
+    G.stopIdx = newStopIdx + 1;
+  }
+
+  updateUI();
+
+  // Done with this leg?
+  if (G.round > G.maxRounds) {
+    arriveLeg();
+    return;
+  }
+
+  // Passive drain
+  passiveDrain();
+  if (isDead()) return;
+
+  // Small delay recovery chance (-2 to -5 per round, 20% chance)
+  if (G.currentTrain.delay > 0 && Math.random() < 0.20) {
+    const recovery = rng(2, 5);
+    G.currentTrain.delay = Math.max(0, G.currentTrain.delay - recovery);
+    // Don't announce tiny recoveries, just update HUD
+    updateUI();
+  }
+
+  // Small random delay increase (10% chance, like speed restrictions)
+  if (Math.random() < 0.08) {
+    G.currentTrain.delay += rng(2, 5);
+    updateUI();
+  }
+
+  // 1. Check pending chain events
+  const chained = tickPending();
+  if (chained) {
+    G.lastCats.push(chained.category || '');
+    if (G.lastCats.length > 2) G.lastCats.shift();
+    showEvent(chained, () => nextRound());
+    return;
+  }
+
+  // 2. Mid-ride cancellation (very rare)
+  if (G.round > 2 && Math.random() < 0.03) {
+    midRideCancellation();
+    return;
+  }
+
+  // 3. Unplanned stop / disruption
+  if (G.round > 1 && Math.random() < diffMul() * 0.10) {
+    G.situation = 'stopped_unplanned';
+    const ev = pickEvent('stopped_unplanned', { isDisruption: true });
+    if (ev) {
+      G.lastCats.push(ev.category || '');
+      if (G.lastCats.length > 2) G.lastCats.shift();
+      showEvent(ev, () => {
+        if (G.flags.has('disrupted')) {
+          strandedPhase();
+        } else {
+          G.situation = 'moving';
+          nextRound();
+        }
+      });
+      return;
+    }
+  }
+
+  // 4. Stopped at intermediate station event
+  if (G.stopIdx > 0 && Math.random() < 0.25) {
+    G.situation = 'stopped_at_station';
+    const ev = pickEvent('stopped_at_station');
+    if (ev) {
+      G.lastCats.push(ev.category || '');
+      if (G.lastCats.length > 2) G.lastCats.shift();
+      showEvent(ev, () => { G.situation = 'moving'; nextRound(); });
+      return;
+    }
+  }
+
+  // 5. Moving event
+  G.situation = 'moving';
+  if (Math.random() < diffMul() * 0.65) {
+    const ev = pickEvent('moving');
+    if (ev) {
+      G.lastCats.push(ev.category || '');
+      if (G.lastCats.length > 2) G.lastCats.shift();
+      showEvent(ev, () => nextRound());
+      return;
+    }
+  }
+
+  // 6. Peaceful round
+  peacefulRound();
+}
+
+function peacefulRound() {
+  applyEffects({ patience: 2 });
+  addLog('Ruhige Fahrt', 'good');
+
+  const pd = personalDelay();
+  let text;
+  if (G.flags.has('post_disruption')) {
+    G.flags.delete('post_disruption');
+    text = pick1([
+      `Du sitzt im Ersatzzug. ${G.currentTrain.id}. Er schaukelt. Langsam. Aber er f\u00E4hrt. Du verarbeitest.`,
+      'Nach dem Chaos: Stille. Der Zug rattert. Du atmest.',
+    ]);
+  } else if (G.flags.has('on_replacement')) {
+    text = pick1([
+      'Regionalbahn-Romantik. Langsam, aber zuverl\u00E4ssig(er). Drau\u00DFen: Felder.',
+      'Du sitzt im RE und denkst an deinen ICE. An das, was h\u00E4tte sein k\u00F6nnen.',
+    ]);
+  } else if (pd > 40) {
+    text = `Ruhig. Aber +${pd} Min. Du rechnest im Kopf, ob der Anschluss noch klappt.`;
+  } else if (pd > 15) {
+    text = `${G.currentTrain.id} f\u00E4hrt. +${pd} Min liegen \u00FCber dir. Aber gerade ist es still.`;
+  } else if (pd === 0) {
+    text = pick1([
+      'Alles l\u00E4uft. Verdächtig. Du wartest auf den Einschlag.',
+      'P\u00FCnktlich. Ruhig. Fast unheimlich.',
+      `${G.currentTrain.id} gleitet durch die Landschaft. Sanftes Rattern.`,
+    ]);
+  } else {
+    text = pick1([
+      `${G.currentTrain.id} f\u00E4hrt. Einfach so.`,
+      `Stille. Keine Durchsage. Fenster. Landschaft.`,
+    ]);
+  }
+
+  const nextStop = lg().stops[G.stopIdx];
+  if (nextStop) {
+    text += `\n\nN\u00E4chster Halt: ${nextStop.name} (${fmt(nextStop.at + G.currentTrain.delay)})`;
+  }
+
+  setNarrative('\u{1F7E2} RUHIGE FAHRT', text, [{ text: 'Weiter', action: () => nextRound() }]);
+}
+
+// ================================================================
+// MID-RIDE CANCELLATION
+// ================================================================
+function midRideCancellation() {
+  const leg = lg();
+  const stoppedAt = leg.stops[Math.min(G.stopIdx, leg.stops.length - 1)];
+  G.strandedStation = stoppedAt ? stoppedAt.name : 'einem kleinen Bahnhof';
+
+  addLog(`${G.currentTrain.id}: FAHRT ENDET ${G.strandedStation}`, 'bad');
+
+  setNarrative(
+    `\u26A1 ${G.currentTrain.id} \u2014 FAHRT ENDET`,
+    `"${G.currentTrain.id} kann die Fahrt leider nicht fortsetzen. Bitte alle aussteigen in ${G.strandedStation}."\n\nKein Grund genannt. Ratlose Gesichter.`,
+    [{ text: '(Fassungslos aussteigen)', action: () => {
+      applyEffects({ patience: -15 });
+      G.flags.add('disrupted');
+      if (!isDead()) strandedPhase();
+    }}]
+  );
+}
+
+// ================================================================
+// PHASE: STRANDED
+// ================================================================
+function strandedPhase() {
+  G.phase = 'stranded';
+  G.situation = 'stranded';
+  updateUI();
+
+  const station = G.strandedStation || lg().to;
+  addLog(`GESTRANDET: ${station}`, 'bad');
+
+  // Build alternatives from stranded station
+  const choices = buildStrandedAlternatives(station);
+
+  setNarrative(
+    `\u{1F6D1} GESTRANDET \u2014 ${station}`,
+    `Du stehst in ${station}. ${G.currentTrain.id} f\u00E4hrt nicht weiter.\nRatlose Reisende. Flackernde Anzeige.\n\nDu suchst Alternativen nach ${lg().to}.`,
+    choices
+  );
+}
+
+function buildStrandedAlternatives(station) {
+  const leg = lg();
+  const dur = leg.schedArrive - leg.schedDepart;
+  const remaining = Math.max(30, dur - (G.clock - leg.schedDepart - G.currentTrain.delay));
+  const choices = [];
+
+  // SEV option
+  const sevTime = rng(40, 70);
+  choices.push({
+    text: `SEV-Bus (+${sevTime} Min) \u{1F68C}`,
+    action: () => {
+      G.clock += sevTime;
+      G.currentTrain = {
+        id: 'SEV-Bus', type: 'SEV', delay: 0,
+        schedDepart: G.clock - sevTime, schedArrive: G.clock,
+        stops: [], cancelled: false
+      };
+      G.flags.add('on_replacement');
+      G.flags.add('post_disruption');
+      G.flags.delete('disrupted');
+      addLog(`SEV nach ${leg.to}`, 'warn');
+      applyEffects({ patience: -15 });
+      if (!isDead()) arriveLeg();
+    }
+  });
+
+  // Next train
+  const waitTime = rng(25, 50);
+  const nextTrain = leg.type === 'ICE' ? 'ICE ' + rng(100,999) : 'RE ' + rng(4000,9999);
+  choices.push({
+    text: `${nextTrain} abwarten (+${waitTime} Min)`,
+    action: () => {
+      G.clock += waitTime;
+      G.currentTrain = {
+        id: nextTrain, type: leg.type, delay: rng(0, 10),
+        schedDepart: G.clock - waitTime, schedArrive: G.clock + remaining,
+        stops: leg.stops.filter(s => s.at > (G.clock - G.currentTrain.delay)),
+        cancelled: false
+      };
+      G.flags.add('on_replacement');
+      G.flags.add('post_disruption');
+      G.flags.delete('disrupted');
+      addLog(`Ersatzzug: ${nextTrain}`, 'warn');
+      applyEffects({ patience: -8 });
+      if (!isDead()) {
+        G.phase = 'on_train';
+        G.situation = 'moving';
+        G.round = Math.max(G.round, G.maxRounds - 2);
+        updateUI();
+        nextRound();
+      }
+    }
+  });
+
+  // Taxi for business types or if money > 40
+  if (G.resources.money >= 40) {
+    const taxiTime = rng(15, 30);
+    const taxiCost = rng(35, 60);
+    choices.push({
+      text: `Taxi (-${taxiCost}\u20AC, +${taxiTime} Min)`,
+      action: () => {
+        G.clock += taxiTime;
+        G.flags.add('post_disruption');
+        G.flags.delete('disrupted');
+        addLog(`Taxi nach ${leg.to}`, 'warn');
+        applyEffects({ patience: -3, money: -taxiCost });
+        if (!isDead()) arriveLeg();
+      }
+    });
+  }
+
+  return choices;
+}
+
+// ================================================================
+// PHASE: ARRIVE AT LEG DESTINATION
+// ================================================================
+function arriveLeg() {
+  G.phase = 'arrival';
+  const r = rt();
+  const leg = lg();
+  const arriveTime = actualArrival();
+  G.clock = Math.max(G.clock, arriveTime);
+  updateUI();
+
+  addLog(`Ankunft: ${leg.to} (${fmt(G.clock)})`, 'info');
+
+  // Last leg? → WIN
+  if (G.legIdx >= r.legs.length - 1) {
+    endGame(true);
+    return;
+  }
+
+  // Transfer
+  const transfer = r.transfers[G.legIdx];
+  if (transfer) {
+    transferPhase(transfer);
+  } else {
+    G.legIdx++;
+    beginPlatform();
+  }
+}
+
+// ================================================================
+// PHASE: TRANSFER
+// ================================================================
+function transferPhase(transfer) {
+  G.phase = 'transfer';
+  const r = rt();
+  const nextLeg = r.legs[G.legIdx + 1];
+
+  // Generate connecting train's delay
+  const connDelay = genTrainDelay();
+  const connCancelled = isTrainCancelled();
+
+  // Time math
+  const yourArrival = G.clock;
+  const connSchedDepart = nextLeg.schedDepart;
+  const connActualDepart = connSchedDepart + connDelay;
+
+  // Tourist confusion delay
+  const confusion = ch().confusionDelay || 0;
+  const employeeBonus = ch().transferBonus || 0;
+  const yourReadyTime = yourArrival + confusion - employeeBonus;
+  const margin = connActualDepart - yourReadyTime;
+
+  updateUI();
+  addLog(`Umstieg ${transfer.station} \u2014 Margin: ${Math.round(margin)} Min`, margin < 0 ? 'bad' : margin < 5 ? 'warn' : 'info');
+
+  if (connCancelled) {
+    // Connecting train cancelled
+    G.situation = 'transfer_missed';
+    setNarrative(
+      `\u{1F534} ${nextLeg.train} F\u00C4LLT AUS`,
+      `${transfer.station}. Du steigst aus.\n\n${nextLeg.train} nach ${nextLeg.to}: f\u00E4llt aus.\nSchon wieder. Die Anzeige blinkt rot.`,
+      buildTransferAlternatives(transfer, nextLeg)
+    );
+    applyEffects({ patience: -12 });
+  } else if (margin < 0) {
+    // Missed
+    G.situation = 'transfer_missed';
+    const missedBy = Math.abs(Math.round(margin));
+    setNarrative(
+      `\u{1F4A8} ANSCHLUSS VERPASST`,
+      `${transfer.station}. ${nextLeg.train} ist vor ${missedBy} Minuten abgefahren.\nR\u00FCcklichter. ${confusion > 0 ? 'Die 5 Minuten Orientierung haben nicht geholfen.' : ''}\n\nAlternativen:`,
+      buildTransferAlternatives(transfer, nextLeg)
+    );
+    applyEffects({ patience: -10 });
+  } else if (margin < 4) {
+    // Sprint
+    G.situation = 'transfer_tight';
+    sprintTransfer(transfer, nextLeg, margin, connDelay);
+  } else if (margin < 10) {
+    // Tight but ok
+    G.situation = 'transfer_tight';
+    tightTransfer(transfer, nextLeg, connDelay);
+  } else {
+    // Comfortable
+    G.situation = 'transfer_comfortable';
+    comfortableTransfer(transfer, nextLeg, connDelay, margin);
+  }
+}
+
+function sprintTransfer(transfer, nextLeg, margin, connDelay) {
+  const c = ch();
+  const sprintChance = c.special === 'employee' ? 0.80 :
+                        c.special === 'tourist' ? 0.35 : 0.55;
+  const title = c.special === 'tourist'
+    ? '\u{1F3C3} SPRINT \u2014 WHICH PLATFORM?!'
+    : `\u{1F3C3} SPRINT-UMSTIEG \u2014 ${Math.round(margin)} MIN`;
+  const text = c.special === 'tourist'
+    ? `${transfer.station}. People sprint. Signs everywhere. "Gleis ${rng(1,14)}" \u2014 but WHERE?!\n\n${nextLeg.train} leaves in ${Math.round(margin)} minutes.`
+    : `${transfer.station}. ${Math.round(margin)} Minuten. ${nextLeg.train} steht noch.\nTreppe, Unterf\u00FChrung, Rolltreppe.${c.special === 'employee' ? ' Abk\u00FCrzung bekannt.' : ''}`;
+
+  setNarrative(title, text, [
+    { text: 'RENNEN!', action: () => {
+      if (Math.random() < sprintChance) {
+        addLog('Sprint geschafft!', 'good');
+        applyEffects({ patience: -5, hunger: -5 });
+        if (!isDead()) advanceToNextLeg(nextLeg, connDelay);
+      } else {
+        addLog('Sprint VERPASST!', 'bad');
+        applyEffects({ patience: -10, hunger: -5 });
+        if (!isDead()) {
+          setNarrative(
+            '\u{1F4A8} KNAPP VERPASST',
+            `T\u00FCren zu. Vor deiner Nase.\n\n${nextLeg.train} ist weg. Alternativen:`,
+            buildTransferAlternatives(transfer, nextLeg)
+          );
+        }
+      }
+    }},
+    { text: 'Nicht riskieren \u2014 N\u00E4chsten nehmen', action: () => {
+      applyEffects({ patience: -3 });
+      if (!isDead()) {
+        setNarrative(
+          '\u23F3 WARTEN',
+          `Du l\u00E4sst ${nextLeg.train} ziehen. N\u00E4chste Alternativen:`,
+          buildTransferAlternatives(transfer, nextLeg)
+        );
+      }
+    }}
+  ]);
+}
+
+function tightTransfer(transfer, nextLeg, connDelay) {
+  addLog(`Umstieg: ${transfer.station}`, 'info');
+
+  // Maybe a transfer event
+  const ev = pickEvent('transfer_tight');
+  if (ev) {
+    showEvent(ev, () => advanceToNextLeg(nextLeg, connDelay));
+  } else {
+    setNarrative(
+      `\u{1F6B6} UMSTIEG \u2014 ${transfer.station}`,
+      `Knapp, aber ${nextLeg.train} geschafft.\n${connDelay > 0 ? `Er hat auch +${connDelay} Min. Ironischerweise hilfreich.` : 'P\u00FCnktlich am Gleis.'}`,
+      [{ text: 'Einsteigen', action: () => advanceToNextLeg(nextLeg, connDelay) }]
+    );
+  }
+}
+
+function comfortableTransfer(transfer, nextLeg, connDelay, margin) {
+  addLog(`Umstieg: ${transfer.station} (${Math.round(margin)} Min Zeit)`, 'info');
+
+  // Transfer event(s)
+  const ev = pickEvent('transfer_comfortable');
+  if (ev) {
+    showEvent(ev, () => {
+      if (isDead()) return;
+      // Maybe second event
+      if (Math.random() < 0.3) {
+        const ev2 = pickEvent('transfer_comfortable');
+        if (ev2) { showEvent(ev2, () => advanceToNextLeg(nextLeg, connDelay)); return; }
+      }
+      advanceToNextLeg(nextLeg, connDelay);
+    });
+  } else {
+    setNarrative(
+      `\u{1F6B6} UMSTIEG \u2014 ${transfer.station}`,
+      `Genug Zeit. ${Math.round(margin)} Minuten. Entspannt Richtung ${nextLeg.train}.\n${connDelay > 0 ? `${nextLeg.train} hat +${connDelay} Min \u2014 \u00FCberall Versp\u00E4tung.` : `${nextLeg.train} steht bereit.`}`,
+      [{ text: 'Einsteigen', action: () => advanceToNextLeg(nextLeg, connDelay) }]
+    );
+  }
+}
+
+function advanceToNextLeg(nextLeg, connDelay) {
+  G.legIdx++;
+  const leg = lg(); // now the new leg
+  G.currentTrain = {
+    id: leg.train, type: leg.type, delay: connDelay,
+    schedDepart: leg.schedDepart, schedArrive: leg.schedArrive,
+    stops: leg.stops, cancelled: false
+  };
+  G.clock = Math.max(G.clock, leg.schedDepart + connDelay);
+  G.flags.delete('on_replacement');
+  boardTrain();
+}
+
+function buildTransferAlternatives(transfer, nextLeg) {
+  const choices = [];
+  const alts = transfer.alternatives || [];
+
+  for (const alt of alts) {
+    const altDelay = genTrainDelay();
+    const altCancelled = Math.random() < 0.08;
+    if (altCancelled) continue;
+
+    const actualDepart = alt.depart + altDelay;
+    if (actualDepart < G.clock) continue; // already departed
+
+    const waitMin = Math.round(actualDepart - G.clock);
+    const isRE = alt.type === 'RE';
+    let label = `${alt.train} (${fmt(actualDepart)}, ${waitMin} Min)`;
+    if (altDelay > 0) label += ` [+${altDelay}]`;
+    if (isRE) label += ' \u{1F422}';
+    if (isRE && ch().special === 'student') label += ' [DT]';
+
+    choices.push({
+      text: label,
+      action: () => {
+        G.clock = actualDepart;
+        G.legIdx++;
+        const newLeg = lg();
+        G.currentTrain = {
+          id: alt.train, type: alt.type, delay: altDelay,
+          schedDepart: alt.depart, schedArrive: alt.arrive,
+          stops: newLeg.stops, cancelled: false
+        };
+        // Update active plan
+        G.activePlan[G.legIdx] = {
+          schedDepart: alt.depart, schedArrive: alt.arrive,
+          train: alt.train, type: alt.type
+        };
+        if (isRE) G.flags.add('on_replacement');
+        addLog(`Umgebucht: ${alt.train}`, 'warn');
+        applyEffects({ patience: -5 });
+        if (!isDead()) boardTrain();
+      }
+    });
+  }
+
+  // Fallback: generic next train
+  if (choices.length === 0) {
+    const waitMin = rng(25, 55);
+    choices.push({
+      text: `N\u00E4chster Zug (+${waitMin} Min)`,
+      action: () => {
+        const leg = rt().legs[G.legIdx + 1];
+        G.clock += waitMin;
+        G.legIdx++;
+        const newLeg = lg();
+        G.currentTrain = {
+          id: newLeg.train, type: newLeg.type, delay: rng(0, 10),
+          schedDepart: G.clock, schedArrive: G.clock + (newLeg.schedArrive - newLeg.schedDepart),
+          stops: newLeg.stops, cancelled: false
+        };
+        addLog(`Ersatz: ${G.currentTrain.id}`, 'warn');
+        applyEffects({ patience: -8 });
+        if (!isDead()) boardTrain();
+      }
+    });
+  }
+
+  return choices;
+}
+
+// ================================================================
+// PENDING EVENT CHAINS
+// ================================================================
+function tickPending() {
+  for (const p of G.pending) p.roundsUntil--;
+  const ready = G.pending.filter(p => p.roundsUntil <= 0);
+  G.pending = G.pending.filter(p => p.roundsUntil > 0);
+  for (const p of ready) {
+    if (Math.random() < p.chance) {
+      const ev = EVENTS.find(e => e.id === p.eventId);
+      if (ev && !G.usedEvents.has(ev.id)) {
+        G.usedEvents.add(ev.id);
+        return ev;
+      }
+    }
+  }
+  return null;
+}
+
+function schedulePending(ev) {
+  if (!ev.chains) return;
+  for (const c of ev.chains) {
+    G.pending.push({ roundsUntil: c.after, eventId: c.eventId, chance: c.chance });
+  }
+}
+
+// ================================================================
+// EVENT SYSTEM — will be filled with events in next stage
+// ================================================================
+const EVENTS = [
+
+// =====================================================================
+// BOARDING — train_at_platform
+// =====================================================================
+{
+  id:'wagenreihung', situation:['train_at_platform'], category:'infra', weight:14,
+  title:'\u{1F7E0} ABWEICHENDE WAGENREIHUNG',
+  setup:(G)=>`${G.currentTrain.id} steht bereit. Aber: "Abweichende Wagenreihung." Dein Platz in Wagen 7 ist am anderen Ende des Zugs. 400m Sprint am Bahnsteig.`,
+  choices:[
+    {text:'Rennen!',effects:{patience:-8,hunger:-4},result:'Du erreichst den Wagen schwitzend. Jemand sitzt auf deinem Platz.'},
+    {text:'Einsteigen wo du bist',effects:{patience:-4},result:'Du stehst im Gang. Immerhin drin.'}
+  ],
+  classMods:{
+    tourist:{
+      setup:(G)=>`${G.currentTrain.id} arrives. People suddenly run along the platform. Your seat number doesn't match any door you can see.`,
+      replaceChoices:[
+        {text:'Follow the running people',effects:{patience:-6,hunger:-3},result:'You run. A stranger points at your ticket, then a door. You get on. Somewhere.'},
+        {text:'Stand confused, board last',effects:{patience:-5},result:'Everyone seated. You board last. No seat. Aisle.'}
+      ]
+    },
+    employee:{addChoices:[{text:'Internes System gecheckt',effects:{patience:-2},result:'Schon vorher gewusst. Entspannt zum richtigen Wagen.'}]}
+  }
+},
+
+{
+  id:'tourist_wrong_ticket', situation:['train_at_platform'], category:'class', weight:10, charOnly:'tourist',
+  title:'\u{1F3AB} WRONG TICKET',
+  setup:(G)=>`You board ${G.currentTrain.id}. The conductor checks your ticket. Problem. "Sparpreis" \u2014 bound to a specific train. This isn't that train.`,
+  choices:[
+    {text:'Pay Nachzahlung (60\u20AC)',effects:{money:-60,patience:-8},result:'Sixty euros. "Gute Reise" \u2014 no smile. Your wallet weeps.'},
+    {text:'Try to explain (English)',effects:{patience:-12,battery:-5},result:'Five minutes of Google Translate. He sighs. Lets you off. Barely.'},
+    {text:'Show Navigator booking',effects:{patience:-5,battery:-10},result:'14 emails scrolled. He sighs deeper. Accepts it.'}
+  ]
+},
+
+// =====================================================================
+// ON-TRAIN MOVING — social, comfort, digital, sustenance, etc.
+// =====================================================================
+
+// --- INFRA (things that add to train delay) ---
+{
+  id:'signalstoerung', situation:['stopped_unplanned'], category:'infra', weight:14,
+  title:'\u{1F527} SIGNALST\u00D6RUNG',
+  setup:(G)=>{
+    const ns = G.currentTrain.stops[G.stopIdx];
+    const loc = ns ? `vor ${ns.name}` : 'im Streckenabschnitt';
+    return `${G.currentTrain.id} bremst. Steht. ${loc}.\nStille. Dann die Durchsage: "Aufgrund einer Signalst\u00F6rung im Streckenabschnitt..."\n\nAktuelle Zugversp\u00E4tung: +${G.currentTrain.delay} Min.`;
+  },
+  choices:[
+    {text:'Achselzuckend akzeptieren',effects:{patience:-8,trainDelay:15},result:'+15 Min. Routine. DB-Alltag.'},
+    {text:'Navigator checken',effects:{patience:-8,trainDelay:15,battery:-8},result:'App sagt "p\u00FCnktlich." L\u00FCgt. +15 Min.'}
+  ],
+  classMods:{
+    employee:{addChoices:[{text:'Du wei\u00DFt was los ist',effects:{patience:-4,trainDelay:15},result:'Weichenst\u00F6rung km 47,3. Max 15 Min. Zur\u00FCcklehnen.'}]},
+    tourist:{
+      setup:(G)=>`${G.currentTrain.id} stops. An announcement. You catch "St\u00F6rung." Others look annoyed. The train just... sits there.\n\nCurrent delay: +${G.currentTrain.delay} min.`,
+      replaceChoices:[
+        {text:'Wait and hope',effects:{patience:-5,trainDelay:15},result:'Train moves again after 15 minutes. You never learn why.'},
+        {text:'Ask neighbor',effects:{patience:-5,trainDelay:15,battery:-3},result:'"Signal failure." Shrug. "Welcome to Deutsche Bahn."'}
+      ]
+    }
+  }
+},
+
+{
+  id:'langsamfahrt', situation:['moving'], category:'infra', weight:10,
+  title:'\u{1F40C} LANGSAMFAHRSTELLE',
+  setup:(G)=>`${G.currentTrain.id} wird langsamer. Und langsamer. Und... Schrittgeschwindigkeit. "Bauarbeiten im Streckenabschnitt."\n\nDie Landschaft kriecht vorbei.`,
+  choices:[
+    {text:'Aussicht genie\u00DFen',effects:{patience:-5,trainDelay:8},result:'Felder. K\u00FChe. Ein Traktor \u00FCberholt den ICE. +8 Min.'},
+    {text:'Genervt seufzen',effects:{patience:-8,trainDelay:8},result:`+8 Min. Der Traktor war schneller.`}
+  ]
+},
+
+{
+  id:'polizei', situation:['stopped_unplanned'], category:'infra', weight:5,
+  title:'\u{1F694} POLIZEILICHE ERMITTLUNG',
+  setup:(G)=>`${G.currentTrain.id} h\u00E4lt. Au\u00DFerplanm\u00E4\u00DFig. Polizei steigt zu. "Polizeiliche Ermittlung." Niemand erf\u00E4hrt je warum.\n\nDer Zug steht.`,
+  choices:[{text:'Warten',effects:{patience:-10,trainDelay:20},result:'20 Min. Mysterium. Die Polizei geht. Der Zug f\u00E4hrt. Kein Wort.'}]
+},
+
+// --- DISRUPTIONS (isDisruption: true → leads to stranded) ---
+{
+  id:'oberleitung_x', situation:['stopped_unplanned'], category:'infra', weight:5, isDisruption:true,
+  excludeFlags:['on_replacement'],
+  title:'\u26A1 OBERLEITUNGSST\u00D6RUNG',
+  setup:(G)=>`"Meine Damen und Herren... aufgrund einer St\u00F6rung an der Oberleitung kann ${G.currentTrain.id} die Fahrt leider nicht fortsetzen. Bitte steigen Sie aus."\n\nStille. Dann: kollektives St\u00F6hnen.`,
+  setFlags:['disrupted'],
+  choices:[{text:'(Fassungslos aussteigen)',effects:{patience:-12},result:'Bahnsteig. Kein Plan.'}]
+},
+
+{
+  id:'personen_x', situation:['stopped_unplanned'], category:'infra', weight:4, isDisruption:true,
+  title:'\u{1F6A8} STRECKENSPERRUNG',
+  setup:(G)=>`"Personen im Gleisbereich. Strecke bis auf Weiteres gesperrt."\n\n${G.currentTrain.id} steht. Evakuierung.`,
+  setFlags:['disrupted'],
+  choices:[{text:'(Betreten aussteigen)',effects:{patience:-10},result:'Alle raus. Irgendein kleiner Bahnhof.'}]
+},
+
+{
+  id:'weiche_x', situation:['stopped_unplanned'], category:'infra', weight:4, isDisruption:true,
+  excludeFlags:['on_replacement'],
+  title:'\u{1F527} WEICHENST\u00D6RUNG \u2014 ENDSTATION',
+  setup:(G)=>`"Aufgrund einer Weichenst\u00F6rung endet die Fahrt von ${G.currentTrain.id} hier."\n\nAlle raus. Pampa.`,
+  setFlags:['disrupted'],
+  choices:[{text:'(Aussteigen)',effects:{patience:-10},result:'Kalter Bahnsteig. Ratlosigkeit.'}]
+},
+
+// --- COMFORT ---
+{
+  id:'klimaanlage', situation:['moving'], category:'comfort', weight:9, needsICE:true,
+  excludeFlags:['on_replacement'],
+  title:'\u{1F321}\uFE0F KLIMAANLAGE AUSGEFALLEN',
+  setup:(G)=>`Klima aus. Im ICE. 38\u00B0C gef\u00FChlt. Fenster: nicht zu \u00F6ffnen (Sicherheitsgr\u00FCnde).\n\nDer Wagen verwandelt sich in eine Sauna. Kollektives Schwitzen.`,
+  chains:[{after:2,chance:0.5,eventId:'wc_schlange'}],
+  choices:[
+    {text:'Durchschwitzen',effects:{patience:-14,hunger:-10},result:'Hemd klebt. Alles klebt. Kollektiv-Leiden.'},
+    {text:'Bordbistro (hat Klima)',effects:{patience:-5,money:-6},result:'Wasser 4,50\u20AC. Aber k\u00FChl.'}
+  ],
+  classMods:{
+    business:{replaceChoices:[
+      {text:'1. Klasse Klima geht noch',effects:{patience:-5},result:'1. Klasse funktioniert. Knapp. Aber die Grenze h\u00E4lt.'},
+      {text:'Durchschwitzen',effects:{patience:-14,hunger:-10},result:'Auch 1. Klasse nicht verschont.'}
+    ]}
+  }
+},
+
+{
+  id:'wc_kaputt', situation:['moving'], category:'comfort', weight:10,
+  excludeFlags:['toilet_done'],
+  setFlags:['toilet_done','toilets_broken'],
+  title:'\u{1F6BD} WC AUSSER BETRIEB',
+  setup:(G)=>`Du stehst auf. Zur Toilette. "Au\u00DFer Betrieb." N\u00E4chste Toilette: "Au\u00DFer Betrieb." Die \u00FCbern\u00E4chste: "Au\u00DFer Betrieb."\n\nAlle Toiletten im ganzen Zug. Defekt.`,
+  choices:[
+    {text:'Aushalten',effects:{patience:-14},result:'Deine Blase vs. DB. Deine Blase verliert. Knapp.'},
+    {text:'N\u00E4chster Halt: raus',effects:{patience:-4,trainDelay:0},result:'Sanifair. 1\u20AC. Funktioniert. Kleine Siege.'}
+  ]
+},
+
+{
+  id:'wc_schlange', situation:['moving'], category:'comfort', weight:9,
+  excludeFlags:['toilet_done','toilets_broken'],
+  setFlags:['toilet_done'],
+  title:'\u{1F6BB} TOILETTENSCHLANGE',
+  setup:(G)=>`Eine Toilette geht. Eine. 8 Menschen vor dir. Die Schlange reicht bis in den n\u00E4chsten Wagen.`,
+  choices:[
+    {text:'Anstellen',effects:{patience:-8},result:'20 Minuten. Sp\u00FClung kaputt.'},
+    {text:'N\u00E4chster Wagen probieren',effects:{patience:-4},result:'K\u00FCrzere Schlange. Funktioniert.'}
+  ]
+},
+
+{
+  id:'wc_geruch', situation:['moving'], category:'comfort', weight:7,
+  excludeFlags:['toilet_done'],
+  setFlags:['toilet_done'],
+  title:'\u{1F922} DER GERUCH',
+  setup:(G)=>`Wagen 4 riecht. Kaputte Toilette, offene T\u00FCr. Unwiderlegbar. Dein Platz: Wagen 4.\n\nDas Atmen wird zur Herausforderung.`,
+  choices:[
+    {text:'Mundatmung',effects:{patience:-12},result:'Du gew\u00F6hnst dich dran. Das ist das Schlimme.'},
+    {text:'Im Gang stehen',effects:{patience:-5,hunger:-3},result:'Unbequem, aber riechfrei.'}
+  ],
+  classMods:{
+    business:{replaceChoices:[
+      {text:'1. Klasse (geruchsfrei)',effects:{patience:-3},result:'Flucht in die Komfortzone. T\u00FCr zu. Paradies.'},
+      {text:'Durchatmen',effects:{patience:-12},result:'Selbst 1. Klasse hilft nicht immer.'}
+    ]}
+  }
+},
+
+// --- SOCIAL (travelers) ---
+{
+  id:'telefonschreier', situation:['moving'], category:'social', weight:12, travelerEvent:true,
+  title:'\u{1F4DE} DER TELEFONSCHREIER',
+  setup:(G)=>`"JA HELMUT! DIE QUARTALSZAHLEN!" Lautsprecher. Maximum. Im Ruhebereich.\n\n25 Minuten. Helmut ist anscheinend schwerhörig. Und dein Nachbar auch.`,
+  choices:[
+    {text:'Hinweisen',effects:{patience:-6},result:'"Gleich fertig." 25 Minuten sp\u00E4ter: immer noch Helmut.'},
+    {text:'Kopfh\u00F6rer',effects:{patience:-3,battery:-5},result:'Noise-Cancelling rettet. Danke, Technik.'},
+    {text:'Starren',effects:{patience:-8},result:'Helmut > dein Blick. Keine Wirkung.'}
+  ],
+  classMods:{
+    tourist:{
+      setup:(G)=>'A man SHOUTS into his phone on speaker. Universal volume problem. "HELMUT!" echoes through the car.',
+      replaceChoices:[
+        {text:'Headphones',effects:{patience:-2,battery:-5},result:"You don't understand the words. That makes it slightly more bearable."},
+        {text:'Endure',effects:{patience:-4},result:'Noise. Just noise. Universal suffering.'}
+      ]
+    }
+  }
+},
+
+{
+  id:'sitzplatzstreit', situation:['moving'], category:'social', weight:10, travelerEvent:true,
+  title:'\u{1F4BA} RESERVIERUNGSSTREIT',
+  setup:(G)=>`"Mein Platz." \u2014 "Nein, MEINER." Doppelte Reservierung. Beide haben Recht. Keiner weicht.\n\nDer Schaffner ist 4 Wagen entfernt.`,
+  choices:[
+    {text:'Nachgeben',effects:{patience:-5},result:'Du stehst. Moralischer Sieg. Physische Niederlage.'},
+    {text:'Bestehen',effects:{patience:-10},result:'Schaffner. 10 Min Diskussion. Am Ende: beide woanders.'},
+    {text:'Schaffner rufen',effects:{patience:-7},result:'"Komme gleich." 15 Minuten sp\u00E4ter: kommt.'}
+  ],
+  classMods:{
+    tourist:{
+      setup:(G)=>"Someone's in your reserved seat. German flies. You both show tickets. Same seat number. Impossible, yet here you are.",
+      replaceChoices:[
+        {text:'Smile and stand',effects:{patience:-4},result:'Easier than arguing in German. You find an empty spot.'},
+        {text:'Show ticket to conductor',effects:{patience:-8},result:'Moved somewhere else. Did you win? Unclear.'}
+      ]
+    }
+  }
+},
+
+{
+  id:'biergruppe', situation:['moving'], category:'social', weight:8, travelerEvent:true,
+  title:'\u{1F37A} DIE BIERGRUPPE',
+  setup:(G)=>`6 M\u00E4nner. Kasten Bier. 10 Uhr morgens. Seit Dortmund.\n\nSie singen. Sie lachen. Der ganze Wagen leidet. Oder feiert. Kommt auf die Perspektive an.`,
+  chains:[{after:3,chance:0.6,eventId:'wc_geruch'}],
+  choices:[
+    {text:'Wagen wechseln',effects:{patience:-4},result:'Flucht. Ruhe. Frische Luft.'},
+    {text:'Mitsingen',effects:{patience:5,hunger:-3},result:'Bier geschenkt. Mitsingen. Unerwartet spa\u00DFig?'},
+    {text:'Kopfh\u00F6rer Maximum',effects:{patience:-8,battery:-5},result:'Maximum reicht nicht.'}
+  ]
+},
+
+{
+  id:'lautes_kind', situation:['moving'], category:'social', weight:10, travelerEvent:true,
+  title:'\u{1F476} DAS SCHREIENDE KIND',
+  setup:(G)=>`Kleinkind. Schreit. Seit 30 Minuten. Die Eltern haben aufgegeben. Du auch.\n\nEs ist 2 Reihen hinter dir. Der Schrei hat eine Frequenz, die durch jede Wand geht.`,
+  choices:[
+    {text:'Verst\u00E4ndnis zeigen',effects:{patience:-7},result:'L\u00E4cheln. Kind schreit weiter. Eltern l\u00E4cheln dankbar.'},
+    {text:'Kopfh\u00F6rer Maximum',effects:{patience:-3,battery:-8},result:'Fast. FAST reicht es. Trommelfell protestiert.'}
+  ]
+},
+
+{
+  id:'fusshochleger', situation:['moving'], category:'social', weight:9, travelerEvent:true,
+  title:'\u{1F9B6} DER FUSSHOCHLEGER',
+  setup:(G)=>`Schuhe aus. Socken fragw\u00FCrdig. F\u00FC\u00DFe auf dem gegen\u00FCberliegenden Sitz. Direkt neben dir.\n\nDer Geruch ist... pr\u00E4sent.`,
+  choices:[
+    {text:'Ansprechen',effects:{patience:-5},result:'"St\u00F6rt das?" 5 Min Ruhe. Dann wieder.'},
+    {text:'Platz wechseln',effects:{patience:-3},result:'Du gehst. Die F\u00FC\u00DFe bleiben. Sie gewinnen immer.'}
+  ]
+},
+
+{
+  id:'erklaerer', situation:['moving'], category:'social', weight:7, travelerEvent:true,
+  title:'\u{1F913} DER ERKL\u00C4RER',
+  setup:(G)=>`"Dieser ${G.currentTrain.type === 'ICE' ? 'ICE ist ein 407er! Die Drehgestelle' : 'Zug ist ein Bombardier Talent 2! Die Neigetechnik'}\u2014"\n\nSeit 45 Minuten. Er hat sich nicht vorgestellt. Du wei\u00DFt alles \u00FCber Drehgestelle.`,
+  choices:[
+    {text:'Zuh\u00F6ren',effects:{patience:-8},result:'ALLES \u00FCber Drehgestelle. Wirklich alles.'},
+    {text:'Kopfh\u00F6rer',effects:{patience:-2,battery:-3},result:'Er h\u00F6rt auf. Ein Wunder. Kopfh\u00F6rer = Schild.'},
+    {text:'Nerd-Duell',effects:{patience:4},result:'Fachsimpeln. Tats\u00E4chlich interessant. Was passiert hier?'}
+  ],
+  classMods:{
+    tourist:{replaceChoices:[
+      {text:'Smile and nod',effects:{patience:-3},result:"He continues. An hour. 5% understood. He's happy though."},
+      {text:'Headphones',effects:{patience:-1,battery:-3},result:'Universal "leave me alone." Works in every language.'}
+    ]}
+  }
+},
+
+// --- DIGITAL ---
+{
+  id:'wifionice', situation:['moving'], category:'digital', weight:14, needsICE:true,
+  excludeFlags:['on_replacement'],
+  title:'\u{1F4E1} WIFIonICE',
+  setup:(G)=>`WIFIonICE: "Verbunden." 0,03 Mbit/s. Technisch online. Praktisch Steinzeit.\n\nDie Captive-Portalseite l\u00E4dt. Und l\u00E4dt. Und l\u00E4dt.`,
+  chains:[{after:1,chance:0.35,eventId:'navigator_crash'}],
+  choices:[
+    {text:'Mobile Daten',effects:{battery:-12},result:'Akku leidet. Aber du hast Internet. Priorisierung.'},
+    {text:'Offline gehen',effects:{patience:-5},result:'Fensterstarren. Old-school Entertainment.'}
+  ]
+},
+
+{
+  id:'funkloch', situation:['moving'], category:'digital', weight:12,
+  title:'\u{1F4F5} FUNKLOCH',
+  setup:(G)=>{
+    const ns = G.currentTrain.stops[G.stopIdx];
+    return `Kein Netz. Deutsche Provinz. Wie immer ${ns ? 'vor ' + ns.name : 'zwischen den Halten'}.\n\n2026 und kein Mobilfunk. Das "E" blinkt kurz auf. Verschwindet.`;
+  },
+  chains:[{after:1,chance:0.4,eventId:'navigator_crash'}],
+  choices:[
+    {text:'Akku schonen',effects:{patience:-7},result:'20 Min ohne Netz. Ein Balken. Weg.'},
+    {text:'Panisch F5 dr\u00FCcken',effects:{battery:-15,patience:-4},result:'Akku verbrennt. Immer noch kein Netz.'}
+  ],
+  classMods:{
+    employee:{addChoices:[{text:'Offline vorgeladen',effects:{patience:-2},result:'Bekannte Strecke. Fahrplan offline gespeichert. Insider.'}]},
+    tourist:{setup:(G)=>`No service. Google Maps died 10 minutes ago. You have no idea where you are.\n\nOutside: fields. Cows. Nothing resembling civilization.`}
+  }
+},
+
+{
+  id:'navigator_crash', situation:['moving'], category:'digital', weight:8,
+  title:'\u{1F4A5} DB NAVIGATOR CRASH',
+  setup:(G)=>`DB Navigator st\u00FCrzt ab. Neustart. L\u00E4dt. St\u00FCrzt ab. Neustart. L\u00E4dt.\n\n5. Versuch. "Verbindung nicht aktuell." Aus principle.`,
+  choices:[
+    {text:'Nochmal versuchen',effects:{battery:-10,patience:-8},result:'"Verbindung nicht aktuell." Wie dein Leben.'},
+    {text:'Durchsage abwarten',effects:{patience:-5},result:'Unverst\u00E4ndlich. Standard.'}
+  ]
+},
+
+{
+  id:'edge', situation:['moving'], category:'digital', weight:11,
+  title:'\u{1F4F1} "E" STATT 4G',
+  setup:(G)=>`Handy zeigt "E". EDGE. 2003 hat angerufen. Eine Google-Suche dauert 45 Sekunden.\n\nJede Aktion f\u00FChlt sich an wie Einw\u00E4hl-Internet.`,
+  choices:[
+    {text:'Umbuchen versuchen',effects:{battery:-12,patience:-6},result:'"Sitzung abgelaufen." Nach 3 Minuten Laden. Nat\u00FCrlich.'},
+    {text:'Offline-Podcast',effects:{patience:-2},result:'Vorgesorgt. Content offline. Schlau.'}
+  ]
+},
+
+// --- SUSTENANCE ---
+{
+  id:'bordbistro_zu', situation:['moving'], category:'sustenance', weight:11, needsICE:true,
+  excludeFlags:['on_replacement','bistro_done'],
+  setFlags:['bistro_done','no_food'],
+  title:'\u{1F37D}\uFE0F BORDBISTRO GESCHLOSSEN',
+  setup:(G)=>`Bordbistro geschlossen. Mittags. 5-Stunden-${G.currentTrain.type}. "Personalmangel."\n\nDein Nachbar isst ein Schnitzbr\u00F6tchen. Die Folter ist real.`,
+  choices:[
+    {text:'Hungern',effects:{hunger:-15,patience:-6},result:'Hunger. Neid. Leid.'},
+    {text:'Notfall-Riegel',effects:{hunger:-4},result:'Trockener M\u00FCsliriegel aus der Tasche. Existenzsicherung.'}
+  ],
+  classMods:{
+    employee:{addChoices:[{text:'Kollegenscham',effects:{patience:-10,hunger:-10},result:'Du sch\u00E4mst dich f\u00FCr deinen Laden. Du ARBEITEST hier.'}]},
+    student:{replaceChoices:[
+      {text:'Hungern (kein Geld eh)',effects:{hunger:-15,patience:-4},result:'H\u00E4ttest dir eh nichts leisten k\u00F6nnen. Trauriger Trost.'},
+      {text:'Notfall-Riegel',effects:{hunger:-4},result:'Studenten: \u00DCberlebensk\u00FCnstler seit Semester 1.'}
+    ]}
+  }
+},
+
+{
+  id:'bordbistro_zahlung', situation:['moving'], category:'sustenance', weight:8, needsICE:true,
+  excludeFlags:['on_replacement','bistro_done','no_food'],
+  setFlags:['bistro_done'],
+  title:'\u{1F4B3} NUR KARTENZAHLUNG',
+  setup:(G)=>`Bordbistro offen! "Heute leider nur Kartenzahlung." Du hast Bargeld. Es ist IMMER andersrum.\n\nDer Kartenautomat zeigt "Verbindung wird aufgebaut..."`,
+  choices:[
+    {text:'Nicht essen',effects:{hunger:-12,patience:-8},result:'Kein Kaffee. Kein Br\u00F6tchen. Nur Schmerz.'},
+    {text:'Nachbar um Kartenzahlung bitten',effects:{patience:-3,money:-6,hunger:8},result:'Br\u00F6tchen: 5,80\u20AC. Trocken. Existiert.'}
+  ]
+},
+
+{
+  id:'essen_aus', situation:['moving'], category:'sustenance', weight:10, needsICE:true,
+  excludeFlags:['on_replacement','bistro_done','no_food'],
+  setFlags:['bistro_done'],
+  title:'\u{1F968} WARMES ESSEN AUS',
+  setup:(G)=>`Bordbistro: "Warme Speisen sind leider ausverkauft." Es ist 12:15.\n\nVerf\u00FCgbar: Br\u00F6tchen (4,50\u20AC), Haribo (3,90\u20AC), Entt\u00E4uschung (gratis).`,
+  choices:[
+    {text:'Br\u00F6tchen (4,50\u20AC)',effects:{hunger:8,money:-5,patience:-3},result:'Trocken. Teuer. Existiert.'},
+    {text:'Haribo (3,90\u20AC)',effects:{hunger:5,money:-4,patience:-1},result:'Zucker-Rush. Kurz gut.'},
+    {text:'Nichts',effects:{hunger:-10,patience:-5},result:'Prinzip. Hunger. Regen.'}
+  ],
+  classMods:{
+    student:{addChoices:[{text:'4,50\u20AC?! Hungern.',effects:{hunger:-10,patience:-6},result:'BAf\u00F6G weint. Du auch.'}]}
+  }
+},
+
+// --- ANNOUNCEMENTS / BUREAUCRATIC ---
+{
+  id:'durchsage', situation:['moving','stopped_at_station'], category:'bureaucratic', weight:13,
+  title:'\u{1F4E2} DURCHSAGE',
+  setup:(G)=>`"Meine Damen und Herren... krschhh... Bahnsteig... krshhh... gegen\u00FCber... krschh...danke."\n\nWar das wichtig? Klang wichtig. Krschhh.`,
+  choices:[
+    {text:'Ignorieren',effects:{patience:-4},result:'War bestimmt unwichtig. Oder?'},
+    {text:'Schaffner suchen',effects:{patience:-5},result:'Schaffner nicht auffindbar. Wie immer.'},
+    {text:'Navigator checken',effects:{battery:-10,patience:-3},result:'Meldung von vor 2 Stunden. Hilfreich.'}
+  ],
+  classMods:{
+    tourist:{
+      setup:(G)=>'Announcement. Static. German. You catch: "Bitte," "Danke," something that might be "Gleis."\n\nEveryone looks up. Some look worried. Some ignore it. You have NO idea what was said.',
+      replaceChoices:[
+        {text:'Ask neighbor (English)',effects:{patience:-5,battery:-3},result:'"Platform change next stop." Wait\u2014WHERE?'},
+        {text:'Guess and hope',effects:{patience:-8},result:'Follow the crowd. Works. This time.'},
+        {text:'Google Translate voice',effects:{battery:-12,patience:-3},result:'"Gleis" \u2192 "enthusiasm." German-English: 0 : 1.'}
+      ]
+    },
+    employee:{replaceChoices:[
+      {text:'Du verstehst alles',effects:{patience:-2},result:'Schaffner-Slang decoded. Gleiswechsel n\u00E4chster Halt.'},
+      {text:'Anderen \u00FCbersetzen',effects:{patience:-1},result:'Menschensprache. Dankbare Blicke.'}
+    ]}
+  }
+},
+
+// --- STOPPED AT STATION ---
+{
+  id:'tuerstoerung', situation:['stopped_at_station'], category:'infra', weight:10,
+  title:'\u{1F6AA} T\u00DCRST\u00D6RUNG',
+  setup:(G)=>{
+    const stop = G.currentTrain.stops[G.stopIdx - 1];
+    return `${stop ? stop.name : 'Halt'}. Dein Umstieg? Jedenfalls: T\u00FCren gehen nicht auf.\n\nDu dr\u00FCckst den Knopf. Nochmal. H\u00E4rter. Nichts.`;
+  },
+  choices:[
+    {text:'Zum n\u00E4chsten Wagen rennen!',effects:{patience:-10,hunger:-3},result:'3 Wagen durchgerannt. Letzte Sekunde raus. Sportlich.'},
+    {text:'N\u00E4chsten Halt abwarten',effects:{patience:-8,trainDelay:5},result:'Weiter offen. +5 Min Versatz bis n\u00E4chster Halt.'}
+  ]
+},
+
+{
+  id:'aufholen', situation:['stopped_at_station'], category:'positive', weight:8,
+  title:'\u2728 ZEIT AUFGEHOLT',
+  setup:(G)=>{
+    const rec = rng(3, 8);
+    return `${G.currentTrain.id} hat aufgeholt: -${rec} Minuten Versp\u00E4tung.\nVorher: +${G.currentTrain.delay} Min. Jetzt: +${Math.max(0, G.currentTrain.delay - rec)} Min.\n\nDer Lokf\u00FChrer gibt Gas. Respekt.`;
+  },
+  choices:[{text:'Hoffnung sch\u00F6pfen',effects:{patience:4,trainDelay:-5},result:'Es geht doch! Manchmal.'}]
+},
+
+// --- TRANSFER EVENTS ---
+{
+  id:'gleiswechsel', situation:['transfer_tight','transfer_comfortable'], category:'infra', weight:12,
+  title:'\u{1F500} GLEISWECHSEL',
+  setup:(G)=>{
+    const r = rt();
+    const tr = r.transfers[G.legIdx];
+    return `"Gleiswechsel! ${r.legs[G.legIdx+1].train} jetzt Gleis ${rng(10,14)} statt Gleis ${rng(1,4)}."\n\n90 Sekunden vor Abfahrt. Am anderen Ende des Bahnhofs.`;
+  },
+  choices:[
+    {text:'RENNEN!',effects:{patience:-8,hunger:-6},result:'Sprint. Geschafft. Kaum. Herz rast.'},
+    {text:'Gem\u00FCtlich gehen',effects:{patience:-5,trainDelay:5},result:'Nicht geschafft. N\u00E4chsten nehmen. +5 Min zus\u00E4tzlich.'}
+  ],
+  classMods:{
+    tourist:{
+      setup:(G)=>`People suddenly run. Something about "Gleis." Signs point everywhere. Where IS that platform?!`,
+      replaceChoices:[
+        {text:'Run after someone',effects:{patience:-10,hunger:-6},result:'Sprint after a woman. She knows! Barely made it.'},
+        {text:'Look for signs (slow)',effects:{patience:-8,trainDelay:8},result:'Signs. Eventually. But too late. Doors closed.'},
+        {text:'Ask someone',effects:{patience:-6,hunger:-4},result:'"THAT way! RUN!" You run. Just barely.'}
+      ]
+    },
+    employee:{addChoices:[{text:'Personaleingang',effects:{patience:-2,hunger:-2},result:'Insider-Tunnel. Entspannt zum neuen Gleis. Wissen ist Macht.'}]}
+  }
+},
+
+{
+  id:'aufzug_kaputt', situation:['transfer_tight','transfer_comfortable'], category:'infra', weight:8,
+  title:'\u{1F6D7} AUFZUG KAPUTT',
+  setup:(G)=>`Aufzug: defekt. Rolltreppe: auch defekt. 23 Kilo Gep\u00E4ck. 3 Stockwerke Treppe.\n\nDeutsche Infrastruktur.`,
+  choices:[
+    {text:'Schleppen',effects:{patience:-10,hunger:-7},result:'Oben. Zitternd. Aber oben.'},
+    {text:'Hilfe bitten',effects:{patience:-3,hunger:-3},result:'Netter Mensch hilft tragen. Menschheit: +1.'}
+  ]
+},
+
+{
+  id:'bahnhof_baecker', situation:['transfer_comfortable'], category:'sustenance', weight:10,
+  title:'\u{1F950} BAHNHOFSB\u00C4CKEREI',
+  setup:(G)=>{
+    const pd = personalDelay();
+    const time = pd > 15 ? 'Du hast wenig Zeit.' : 'Ein paar Minuten.';
+    return `${time} Die B\u00E4ckerei lockt. Franzbrötchen. Schlange lang, aber du hast Hunger.\n\nGleis: am anderen Ende.`;
+  },
+  choices:[
+    {text:'Risiko! Anstellen!',effects:{hunger:15,money:-5,patience:-2},result:'Franzbr\u00F6tchen + Sprint. Siege, die z\u00E4hlen.',successChance:0.65},
+    {text:'Zu riskant',effects:{hunger:-4,patience:-3},result:'Magen protestiert. Aber den Zug hast du.'}
+  ],
+  classMods:{
+    tourist:{addChoices:[{text:'What is a "Franzbr\u00F6tchen"?',effects:{hunger:12,money:-5,patience:2},result:'Cinnamon. Butter. Caramelized. Best thing in Germany.'}]}
+  }
+},
+
+{
+  id:'tourist_automat', situation:['transfer_tight','transfer_comfortable'], category:'class', weight:9, charOnly:'tourist',
+  title:'\u{1F3B0} TICKET MACHINE',
+  setup:(G)=>'You need the ticket machine. Language: German. You press "English" \u2014 it resets to German. Line behind you grows.\n\nThe interface was designed by someone who hates humans.',
+  choices:[
+    {text:'Keep trying',effects:{patience:-8,battery:-5},result:'5 attempts. Something prints. Might be a ticket.'},
+    {text:'Ask a local',effects:{patience:-4},result:'Student helps. 30 seconds. Grateful doesn\'t cover it.'}
+  ]
+},
+
+{
+  id:'tourist_info_counter', situation:['transfer_comfortable','transfer_missed'], category:'class', weight:8, charOnly:'tourist',
+  title:'\u2139\uFE0F DB INFORMATION',
+  setup:(G)=>{
+    const nl = rt().legs[G.legIdx + 1];
+    const pd = personalDelay();
+    return `You need to figure out your next connection to ${nl ? nl.to : 'Berlin'}. The DB Info counter has ${rng(10,18)} people queued.\n\nYour delay: +${pd} min. You need answers.`;
+  },
+  choices:[
+    {text:'Wait in line (20+ min)',effects:{patience:-12,battery:-3},
+      result:(G)=>{
+        const nl = rt().legs[G.legIdx + 1];
+        return `22 minutes. A stern woman: "Platform ${rng(1,14)}, ${nl ? nl.train : 'next train'}, ${rng(10,20)} minutes." She prints something. Useful. Finally.`;
+      }},
+    {text:'Use the app instead',effects:{patience:-6,battery:-15},result:'Translate + Navigator + Maps. Battery weeps. But answers found.'},
+    {text:'Ask random person',effects:{patience:-4},
+      result:(G)=>`"Gleis ${rng(1,12)}, ${rng(5,12)} Minuten." Simple. You could kiss this person.`}
+  ]
+},
+
+{
+  id:'tourist_lost', situation:['transfer_tight','transfer_comfortable'], category:'class', weight:10, charOnly:'tourist',
+  title:'\u{1F5FA}\uFE0F COMPLETELY LOST',
+  setup:(G)=>{
+    const tr = rt().transfers[G.legIdx];
+    return `You're at ${tr ? tr.station : 'a station'}. Signs everywhere. "Ausgang"? "Gleis"? Which way leads to your platform?\n\nGerman words blur together. Panic rising.`;
+  },
+  choices:[
+    {text:'Ask someone (English)',effects:{patience:-5},result:'Teenager with perfect English. Gen Z saves the day.'},
+    {text:'Follow the crowd',effects:{patience:-4},result:'Right train. Lucky. This won\'t always work.'},
+    {text:'Wander',effects:{patience:-10,battery:-5},result:'Lost. Then: "Berlin" on a sign. YES.'}
+  ]
+},
+
+// --- POSITIVE ---
+{
+  id:'steckdose', situation:['moving'], category:'positive', weight:8,
+  title:'\u{1F50C} STECKDOSE FUNKTIONIERT!',
+  setup:(G)=>`Steckdose. Unter dem Sitz. Du steckst ein. Es... funktioniert. Strom flie\u00DFt.\n\nDas Display deines Handys zeigt den Blitz. Hoffnung.`,
+  choices:[{text:'Laden!',effects:{battery:25,patience:3},result:'Akku steigt. Hoffnung auch. Kleine Wunder.'}]
+},
+
+{
+  id:'freundl_schaffner', situation:['moving','transfer_comfortable'], category:'positive', weight:7,
+  title:'\u{1F60A} FREUNDLICHER SCHAFFNER',
+  setup:(G)=>{
+    const pd = personalDelay();
+    return `"Gute Weiterreise${pd > 20 ? ' trotz der Versp\u00E4tung' : ''}!" Echtes L\u00E4cheln. Nicht gespielt.\n\nEs gibt sie noch. Die Guten bei der Bahn.`;
+  },
+  choices:[{text:'(L\u00E4cheln)',effects:{patience:8},result:'Menschlichkeit. Selten, aber wertvoll.'}],
+  classMods:{
+    tourist:{
+      setup:(G)=>'Conductor smiles, notices your confusion, switches to English: "Have a nice trip! Need help?"\n\nFirst person who offered help without being asked.',
+      replaceChoices:[{text:'(Grateful smile)',effects:{patience:12},result:'Tells you your next platform. Your next connection. Less lost.'}]
+    },
+    employee:{setup:(G)=>`Kollege. Nicken. Eisenbahner-Solidarit\u00E4t.\n\n"Schwere Schicht?" \u2014 "Frei heute. Reise." \u2014 "Gute Fahrt."`}
+  }
+},
+
+{
+  id:'upgrade', situation:['moving'], category:'positive', weight:3, charExclude:['business'],
+  excludeFlags:['on_replacement'],
+  title:'\u{1F389} UPGRADE 1. KLASSE',
+  setup:(G)=>`2. Klasse \u00FCbervoll. Schaffner: "Setzen Sie sich einfach nach vorne. 1. Klasse f\u00FCr heute." Gratis.\n\nSteckdose. Beinfreiheit. Ruhe. Paradies.`,
+  choices:[{text:'(Jubel)',effects:{patience:15,hunger:5,battery:10},result:'Steckdose. Ruhe. Platz. So k\u00F6nnte Bahnfahren sein.'}]
+},
+
+{
+  id:'netter_nachbar', situation:['moving'], category:'positive', weight:5, travelerEvent:true,
+  title:'\u{1F91D} NETTER SITZNACHBAR',
+  setup:(G)=>`Sitznachbar: bietet Gummib\u00E4rchen an. Bewacht dein Gep\u00E4ck. Kein Mucks.\n\nStille Solidarit\u00E4t. Nicht alle Menschen sind schlecht.`,
+  choices:[{text:'Annehmen',effects:{patience:8,hunger:5},result:'Gummib\u00E4rchen. Stille. Frieden.'}]
+},
+
+{
+  id:'wifi_works', situation:['moving'], category:'positive', weight:4, needsICE:true,
+  excludeFlags:['on_replacement'],
+  title:'\u{1F4F6} WLAN GEHT!',
+  setup:(G)=>`WIFIonICE: 50 Mbit/s. Stabil. Auf einem ICE. DAS PASSIERT WIRKLICH.\n\nStreamen. Laden. Mails. Alles. Sofort.`,
+  choices:[{text:'Alles laden',effects:{battery:-3,patience:8},result:'Netflix. Mails. Updates. Wie im Caf\u00E9.'}]
+},
+
+{
+  id:'solidaritaet', situation:['moving'], category:'positive', weight:3, minDelay:40,
+  title:'\u{1FAC2} SOLIDARIT\u00C4T',
+  setup:(G)=>`+${personalDelay()} Min. Alle genervt. Dann: Wagen solidarisiert sich.\n\nJ emand teilt Pizza. Jemand hat Kekse. Gelächter. Zusammen leiden ist leichter.`,
+  choices:[{text:'Mitmachen',effects:{patience:12,hunger:8},result:'Salamipizza geteilt. Beste Bahnerinnerung. Ernst.'}]
+},
+
+// --- CLASS-SPECIFIC ---
+{
+  id:'emp_erkannt', situation:['moving','transfer_comfortable'], category:'class', weight:10, charOnly:'employee',
+  title:'\u{1F440} "SIE ARBEITEN HIER!"',
+  setup:(G)=>'"Entschuldigung, Sie sind von der Bahn, oder? K\u00F6nnen Sie mir sagen\u2014"\n\nDu wirst erkannt. Uniform vergessen. Aber der Blick verr\u00E4t dich. Immer.',
+  choices:[
+    {text:'"Nicht im Dienst."',effects:{patience:-8},result:'"Aber Sie WISSEN doch\u2014" Flucht in den n\u00E4chsten Wagen.'},
+    {text:'Helfen',effects:{patience:-12},result:'Eine Frage \u2192 drei \u2192 f\u00FCnf. Du bist der inoffizielle Infopoint.'},
+    {text:'Insider-Info fl\u00FCstern',effects:{patience:-3},result:'"Gleis 8, RE in 4 Min." Dankbarkeit. Dann Ruhe.'}
+  ]
+},
+
+{
+  id:'emp_insider', situation:['moving','transfer_tight','transfer_missed'], category:'class', weight:8, charOnly:'employee',
+  title:'\u{1F9E0} INSIDER-WISSEN',
+  setup:(G)=>{
+    const pd = personalDelay();
+    return pd > 15
+      ? `Du wei\u00DFt: 3 Stationen weiter gibt es einen Anschluss, der nicht im Navigator steht. -15 Min m\u00F6glich.\n\nInsider-Datenbank im Kopf.`
+      : `RE 4837 kommt immer 3 Minuten fr\u00FCh. Steht nicht in der App.\n\nDu wei\u00DFt Dinge, die kein Fahrgast wei\u00DF.`;
+  },
+  choices:[{text:'Geheime Abk\u00FCrzung!',effects:{patience:5,trainDelay:-10},result:'Insider zahlt sich aus. Echte Insider.'}]
+},
+
+{
+  id:'emp_scham', situation:['moving'], category:'class', weight:7, charOnly:'employee',
+  title:'\u{1F614} KOLLEGENSCHAM',
+  setup:(G)=>'Furchtbare Durchsage. Falsche Info. Schaffner schnauzt Oma an.\n\nDu arbeitest hier. Du repr\u00E4sentierst DAS. Die Scham ist physisch.',
+  choices:[
+    {text:'Augen zu',effects:{patience:-12},result:'System schuld. Nicht der Einzelne. Tut trotzdem weh.'},
+    {text:'Richtig informieren',effects:{patience:-4},result:'Off-the-record Hilfe. Oma dankbar.'}
+  ]
+},
+
+{
+  id:'emp_anruf', situation:['moving'], category:'class', weight:4, charOnly:'employee',
+  title:'\u{1F4F1} TEAMLEITER RUFT AN',
+  setup:(G)=>'"Du hast frei, ich wei\u00DF, aber... ICE 1517 braucht Zugbegleiter. K\u00F6nntest du\u2014"\n\nDein freier Tag. Im Zug. Zum Spa\u00DF. Und jetzt DAS.',
+  choices:[
+    {text:'"Hab frei."',effects:{patience:-10},result:'Schuld. Aber DEIN Tag. Freizeit ist Freizeit.'},
+    {text:'"Bin selber im Zug."',effects:{patience:-5},result:'Entt\u00E4uschter Ton. Doppelte Schuld.'}
+  ]
+},
+
+{
+  id:'biz_lounge', situation:['transfer_comfortable'], category:'class', weight:10, charOnly:'business',
+  title:'\u{1F6CB}\uFE0F DB LOUNGE',
+  setup:(G)=>{
+    const tr = rt().transfers[G.legIdx];
+    return `DB Lounge in ${tr ? tr.station : 'diesem Bahnhof'}! Kaffee, WLAN, Steckdosen, Ruhe.\n\nDein BahnCard-100-Paradies. Endlich zahlt es sich aus.`;
+  },
+  choices:[
+    {text:'Lounge nutzen',effects:{patience:15,hunger:12,battery:18},result:'Kaffee. Strom. Stille. Paradies auf Erden.'},
+    {text:'Keine Zeit',effects:{patience:3},result:'Am Paradies vorbei. Pflichtbewusstsein.'}
+  ]
+},
+
+{
+  id:'biz_lounge_zu', situation:['transfer_comfortable','transfer_tight'], category:'class', weight:5, charOnly:'business',
+  title:'\u{1F6AB} LOUNGE GESCHLOSSEN',
+  setup:(G)=>'"Aufgrund von Personalmangel ist die DB Lounge heute geschlossen."\n\nLeere Sofas hinter Glas. Kaffeetassen noch auf dem Tisch. DER EINE ORT.',
+  choices:[{text:'(Innerlich schreien)',effects:{patience:-18},result:'BahnCard 100. 4.000\u20AC/Jahr. Lounge zu. System.'}]
+},
+
+{
+  id:'biz_rage', situation:['moving','transfer_tight','transfer_missed'], category:'class', weight:12, charOnly:'business',
+  maxPatience:30,
+  title:'\u{1F621} RAGE-MODUS',
+  setup:(G)=>`+${personalDelay()} Min Versp\u00E4tung. Geduld: ${G.resources.patience}%.\n\nDie Beschwerde-Mail formiert sich. Paragraphen. Forderungen. Wut.`,
+  choices:[
+    {text:'W\u00FCtende E-Mail tippen',effects:{patience:-5,battery:-8},result:'Katharsis. 800 W\u00F6rter. Wird nie beantwortet.'},
+    {text:'Durchatmen',effects:{patience:5},result:'4 Sekunden ein, 7 Sekunden aus. Funktioniert. Knapp.'},
+    {text:'DB Info beschweren',effects:{patience:-10},result:'"Kann ich leider nichts machen."'}
+  ]
+},
+
+{
+  id:'stu_dt', situation:['moving','transfer_missed'], category:'class', weight:7, charOnly:'student',
+  title:'\u{1F3AB} DEUTSCHLANDTICKET-FLEX',
+  setup:(G)=>`+${personalDelay()} Min im Fernverkehr. Aber du hast das Deutschlandticket! RE f\u00E4hrt. Immer.\n\nFernverkehr ist optional. RE ist Zuverl\u00E4ssigkeit.`,
+  choices:[
+    {text:'Ab in den RE!',effects:{patience:-3,trainDelay:20},result:'Gem\u00FCtlich. Langsam. F\u00E4hrt.'},
+    {text:'Auf ICE warten',effects:{patience:-8},result:'Der ICE kommt. Hoffentlich.'}
+  ]
+},
+
+];
+
+function pickEvent(situation, opts = {}) {
+  const c = ch();
+  let pool = EVENTS.filter(e => {
+    if (!e.situation.includes(situation)) return false;
+    if (e.charOnly && e.charOnly !== c.special) return false;
+    if (e.charExclude && e.charExclude.includes(c.special)) return false;
+    if (e.needsICE && G.currentTrain && G.currentTrain.type !== 'ICE') return false;
+    if (e.needsICE && G.flags.has('on_replacement')) return false;
+    if (e.travelerEvent && Math.random() > c.travelerChance) return false;
+    if (e.minDelay && personalDelay() < e.minDelay) return false;
+    if (e.maxPatience !== undefined && G.resources.patience > e.maxPatience) return false;
+    if (e.requireFlags) { for (const f of e.requireFlags) if (!G.flags.has(f)) return false; }
+    if (e.excludeFlags) { for (const f of e.excludeFlags) if (G.flags.has(f)) return false; }
+    if (e.category && !['class','positive'].includes(e.category) && G.lastCats.includes(e.category)) return false;
+    if (G.usedEvents.has(e.id)) return false;
+    return true;
+  });
+
+  if (opts.isDisruption !== undefined) pool = pool.filter(e => !!e.isDisruption === opts.isDisruption);
+
+  if (!pool.length) {
+    G.usedEvents.clear();
+    return null; // really nothing
+  }
+
+  // Dynamic weighting
+  const weighted = pool.map(e => {
+    let w = e.weight || 10;
+    if (e.category === 'sustenance' && G.resources.hunger < 30) w *= 2;
+    if (e.category === 'digital' && G.resources.battery < 25) w *= 2;
+    if (e.category === 'infra' && personalDelay() > 40) w *= 0.5;
+    if (e.category === 'positive' && G.flags.has('post_disruption')) w *= 2;
+    return { ev: e, w };
+  });
+
+  const total = weighted.reduce((s, x) => s + x.w, 0);
+  let r = Math.random() * total;
+  for (const { ev, w } of weighted) {
+    r -= w;
+    if (r <= 0) { G.usedEvents.add(ev.id); return ev; }
+  }
+  const last = weighted[weighted.length - 1].ev;
+  G.usedEvents.add(last.id);
+  return last;
+}
+
+// Show an event: setup text + choices
+function showEvent(ev, onDone) {
+  // Set flags
+  if (ev.setFlags) for (const f of ev.setFlags) G.flags.add(f);
+  schedulePending(ev);
+
+  // Resolve setup text (may be function)
+  const setupText = typeof ev.setup === 'function' ? ev.setup(G) : ev.setup;
+
+  // Get choices, applying classMods
+  const choices = getEventChoices(ev).map(c => ({
+    text: c.text,
+    action: () => resolveChoice(ev, c, onDone)
+  }));
+
+  setNarrative(ev.title, setupText, choices);
+}
+
+function getEventChoices(ev) {
+  const mod = ev.classMods ? ev.classMods[ch().special] : null;
+  if (mod && mod.replaceChoices) return mod.replaceChoices;
+  let choices = [...ev.choices];
+  if (mod && mod.addChoices) choices = [...choices, ...mod.addChoices];
+  return choices;
+}
+
+function resolveChoice(ev, choice, onDone) {
+  const ef = { ...(choice.effects || {}) };
+
+  // Success chance check
+  if (choice.successChance && Math.random() > choice.successChance) {
+    ef.patience = (ef.patience || 0) - 8;
+    ef.trainDelay = (ef.trainDelay || 0) + 10;
+    showResult(ev.title, 'Nicht geklappt!', ef, onDone);
+    return;
+  }
+
+  const resultText = typeof choice.result === 'function' ? choice.result(G) : choice.result;
+  showResult(ev.title, resultText, ef, onDone);
+}
+
+function showResult(title, text, ef, onDone) {
+  applyEffects(ef);
+
+  const lines = [];
+  if (ef.patience) lines.push(`Geduld ${ef.patience > 0 ? '+' : ''}${Math.round(ef.patience * (ef.patience < 0 ? ch().patienceMod : 1))}`);
+  if (ef.battery) lines.push(`Akku ${ef.battery > 0 ? '+' : ''}${Math.round(ef.battery * (ef.battery < 0 ? ch().batteryDrain : 1))}`);
+  if (ef.money) lines.push(`Geld ${ef.money > 0 ? '+' : ''}${Math.round(ef.money * (ef.money < 0 ? ch().moneyMod : 1))}\u20AC`);
+  if (ef.hunger) lines.push(`Hunger ${ef.hunger > 0 ? '+' : ''}${ef.hunger}`);
+  if (ef.trainDelay) lines.push(`Zugversp\u00E4tung ${ef.trainDelay > 0 ? '+' : ''}${ef.trainDelay} Min`);
+
+  const neg = (ef.patience || 0) < 0 || (ef.trainDelay || 0) > 0;
+  const pos = (ef.patience || 0) > 0 && (ef.trainDelay || 0) <= 0;
+  const effHTML = lines.length
+    ? `<div class="event-effect ${pos ? 'effect-positive' : neg ? 'effect-negative' : 'effect-neutral'}">${lines.join(' | ')}</div>`
+    : '';
+
+  addLog(title.replace(/[^\w\s\u00C0-\u024F]/g, '').trim(), pos ? 'good' : neg ? 'bad' : 'warn');
+  if (isDead()) return;
+
+  setNarrativeHTML(title, `<div style="margin-bottom:14px">${text}</div>${effHTML}`, [
+    { text: 'Weiter', action: onDone }
+  ]);
+}
+
+// ================================================================
+// END GAME
+// ================================================================
+function endGame(won, reason) {
+  showScreen('gameover-screen');
+  const r = rt(), c = ch();
+  const pd = personalDelay();
+
+  if (won) {
+    document.getElementById('go-icon').textContent = '\u{1F389}';
+    document.getElementById('go-title').innerHTML = 'BERLIN HBF<br>ANGEKOMMEN!';
+    const planned = fmt(G.originalPlan[G.originalPlan.length - 1].schedArrive);
+    const actual = fmt(G.clock);
+    const sub = pd === 0 ? `P\u00FCnktlich um ${actual}. Unm\u00F6glich.`
+      : pd < 30 ? `${actual} statt ${planned}. +${pd} Min. "P\u00FCnktlich."`
+      : pd < 60 ? `${actual} statt ${planned}. +${pd} Min. Geht schlimmer.`
+      : `${actual} statt ${planned}. +${pd} Min. Du wolltest mittags da sein.`;
+    document.getElementById('go-sub').textContent = sub;
+    document.getElementById('go-tomb').textContent = '';
+    const base = r.legs.length * 200, dp = pd * 2;
+    const pb = G.resources.patience * 3, bb = G.resources.battery, mb = G.resources.money, hb = G.resources.hunger;
+    const total = Math.max(0, base - dp + pb + bb + mb + hb);
+    document.getElementById('go-score').innerHTML =
+      `<div class="score-row"><span class="score-label">Strecke</span><span class="score-value">${base}</span></div>` +
+      `<div class="score-row"><span class="score-label">Versp\u00E4tung</span><span class="score-value" style="color:var(--db-red)">-${dp}</span></div>` +
+      `<div class="score-row"><span class="score-label">Geduld</span><span class="score-value">+${pb}</span></div>` +
+      `<div class="score-row"><span class="score-label">Akku</span><span class="score-value">+${bb}</span></div>` +
+      `<div class="score-row"><span class="score-label">Geld</span><span class="score-value">+${mb}</span></div>` +
+      `<div class="score-row"><span class="score-label">Hunger</span><span class="score-value">+${hb}</span></div>` +
+      `<div class="score-row score-total"><span class="score-label">PUNKTE</span><span class="score-value">${total}</span></div>`;
+  } else {
+    const info = {
+      patience: { i: '\u{1F624}', t: 'GEDULD AM ENDE', s: 'FlixBus runtergeladen.' },
+      battery: { i: '\u{1FAB6}', t: 'AKKU LEER', s: 'Kein Navigator. Verloren.' },
+      hunger: { i: '\u{1F968}', t: 'VERHUNGERT', s: 'Bordbistro hatte geschlossen.' }
+    }[reason];
+    document.getElementById('go-icon').textContent = info.i;
+    document.getElementById('go-title').innerHTML = info.t;
+    document.getElementById('go-sub').textContent = info.s;
+    const q = reason === 'patience' ? 'Glaubte dem +5 Min.' : reason === 'battery' ? 'Die Steckdose...' : 'Bordbistro geschlossen.';
+    document.getElementById('go-tomb').textContent =
+      '    \u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n' +
+      '    \u2502       R.I.P.       \u2502\n' +
+      '    \u2502  ' + c.name.substring(0, 16).padEnd(16) + '  \u2502\n' +
+      '    \u2502  ' + q.padEnd(18) + '\u2502\n' +
+      '    \u2502  Delay: +' + String(pd).padEnd(9) + '\u2502\n' +
+      '    \u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518';
+    document.getElementById('go-score').innerHTML =
+      `<div class="score-row"><span class="score-label">Legs</span><span class="score-value">${G.legIdx + 1}/${r.legs.length}</span></div>` +
+      `<div class="score-row"><span class="score-label">Versp\u00E4tung</span><span class="score-value">+${pd} Min</span></div>` +
+      `<div class="score-row"><span class="score-label">Gescheitert</span><span class="score-value" style="color:var(--db-red)">${reason === 'patience' ? 'Geduld' : reason === 'battery' ? 'Akku' : 'Hunger'}</span></div>` +
+      `<div class="score-row score-total"><span class="score-label">PUNKTE</span><span class="score-value">0</span></div>`;
+  }
+}
+
+// ================================================================
+// INIT
+// ================================================================
+showScreen('title-screen');
+
+</script>
+</body>
+</html>
